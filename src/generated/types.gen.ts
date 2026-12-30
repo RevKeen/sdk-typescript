@@ -23,6 +23,7 @@ export type Webhooks =
   | WebhooksSubscriptionPlanChangedWebhookRequest
   | WebhooksCustomerCreatedWebhookRequest
   | WebhooksCustomerUpdatedWebhookRequest
+  | WebhooksCustomerStateChangedWebhookRequest
   | WebhooksRefundCreatedWebhookRequest
   | WebhooksRefundSucceededWebhookRequest
   | WebhooksVoidCreatedWebhookRequest
@@ -35,6 +36,7 @@ export type Webhooks =
   | WebhooksCheckoutSessionExpiredWebhookRequest
   | WebhooksOrderCreatedWebhookRequest
   | WebhooksOrderPaidWebhookRequest
+  | WebhooksOrderRefundedWebhookRequest
   | WebhooksTerminalPaymentRequestedWebhookRequest
   | WebhooksTerminalPaymentSucceededWebhookRequest
   | WebhooksTerminalPaymentDeclinedWebhookRequest
@@ -58,9 +60,7 @@ export type Webhooks =
   | WebhooksMeterPriceUpdatedWebhookRequest
   | WebhooksMeterPriceDeactivatedWebhookRequest
   | WebhooksMandateSignedWebhookRequest
-  | WebhooksMandateCreatedWebhookRequest
   | WebhooksMandateActivatedWebhookRequest
-  | WebhooksMandateAuddisRejectedWebhookRequest
   | WebhooksMandateSuspendedWebhookRequest
   | WebhooksMandateCancelledWebhookRequest
   | WebhooksCollectionScheduledWebhookRequest
@@ -79,6 +79,10 @@ export type WebhookEvent = {
    */
   id: string;
   /**
+   * Always `event`.
+   */
+  object: "event";
+  /**
    * Event type using dot notation (e.g., `payment.succeeded`)
    */
   type: string;
@@ -91,13 +95,17 @@ export type WebhookEvent = {
    */
   livemode?: boolean;
   /**
-   * Event payload containing the affected object
+   * The API version the endpoint was created on, which the event names follow. An endpoint with no pinned version receives the current default.
+   */
+  api_version: string;
+  /**
+   * Event payload. `object` is the affected object; some events carry related records beside it. A **thin event** is sent instead when the full envelope is longer than 262,144 characters: the same envelope, with `data` holding only `object` (its `id`, if it has one, and `object`) and `truncated: true`. Fetch the record from the API.
    */
   data: {
     /**
      * The object that triggered the event (e.g., Payment, Invoice, Subscription)
      */
-    object?: {
+    object: {
       [key: string]: unknown;
     };
     /**
@@ -106,6 +114,576 @@ export type WebhookEvent = {
     previous_attributes?: {
       [key: string]: unknown;
     };
+    /**
+     * Sent, as `true`, on a thin event only.
+     */
+    truncated?: boolean;
+  };
+};
+
+/**
+ * An object by reference: all a thin event carries. Test events, and `order.created` and `order.paid` for a fulfillment, match this form only.
+ */
+export type WebhookObjectReference = {
+  id?: string;
+  object: string;
+};
+
+/**
+ * A successful payment. Which optional fields arrive depends on how the payment was taken.
+ */
+export type PaymentSucceededWebhookObject = {
+  id: string;
+  object: string;
+  /**
+   * Amount in minor units (pence, cents).
+   */
+  amount_minor: number;
+  /**
+   * ISO 4217 code.
+   */
+  currency: string;
+  gateway_transaction_id: string | null;
+  status?: string;
+  gateway?: string | null;
+  method_type?: string | null;
+  method?: string | null;
+  card_brand?: string | null;
+  card_last4?: string | null;
+  reference?: string | null;
+  metadata?: {
+    [key: string]: unknown;
+  };
+  payment_id?: string;
+  invoice_id?: string | null;
+  customer_id?: string | null;
+  subscription_id?: string;
+  payment_method_type?: string;
+  payment_method?: string;
+  terminal_payment_id?: string;
+  channel?: string;
+  provider?: string;
+  device_id?: string | null;
+};
+
+/**
+ * A failed payment. It has no `id`. Which optional fields arrive depends on whether it was taken online or on a terminal.
+ */
+export type PaymentFailedWebhookObject = {
+  object: string;
+  invoice_id: string | null;
+  /**
+   * Amount in minor units (pence, cents).
+   */
+  amount_minor: number;
+  /**
+   * ISO 4217 code.
+   */
+  currency: string;
+  decline_category: string | null;
+  response_code?: string | null;
+  transaction_id?: string | null;
+  customer_id?: string;
+  decline_type?: string;
+  is_recoverable?: boolean;
+  gateway_transaction_id?: string | null;
+  payment_method?: string;
+  failure_reason?: string;
+  terminal_payment_id?: string;
+  channel?: string;
+  provider?: string;
+  device_id?: string | null;
+};
+
+/**
+ * A successful refund. A terminal refund has no `id` and names the invoice instead.
+ */
+export type RefundSucceededWebhookObject = {
+  object: string;
+  /**
+   * Amount in minor units (pence, cents).
+   */
+  amount_minor: number;
+  /**
+   * ISO 4217 code.
+   */
+  currency: string;
+  id?: string;
+  payment_id?: string;
+  parent_transaction_id?: string;
+  status?: string;
+  reason?: string | null;
+  reason_details?: string | null;
+  processed_at?: string | null;
+  created_at?: string;
+  invoice_id?: string | null;
+  channel?: string;
+  provider?: string;
+  device_id?: string | null;
+};
+
+/**
+ * A customer.
+ */
+export type CustomerWebhookObject = {
+  id: string;
+  object: string;
+  email: string;
+  name?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+/**
+ * A new subscription.
+ */
+export type SubscriptionCreatedWebhookObject = {
+  id: string;
+  object: string;
+  subscription_id: string;
+  customer_id: string;
+  invoice_id: string;
+  checkout_session_id: string;
+  status: string;
+  payment_rail: string;
+  mandate_id: string;
+  interval: string;
+  interval_count: number;
+  /**
+   * Amount in minor units (pence, cents).
+   */
+  amount_minor: number;
+  /**
+   * ISO 4217 code.
+   */
+  currency: string;
+  billing_starts_on: string | null;
+  next_billing_date: string | null;
+  trial_ends_at: string | null;
+};
+
+/**
+ * A canceled subscription.
+ */
+export type SubscriptionCanceledWebhookObject = {
+  id: string;
+  object: string;
+  subscription_id: string;
+  customer_id: string | null;
+  status: string;
+  cancel_at_period_end: boolean;
+  cancel_at: string | null;
+  previous_status?: string | null;
+  effective_date?: string | null;
+  cancel_reason?: string | null;
+  action_source?: string | null;
+  acted_by_user_id?: string | null;
+  previous_plan_name?: string | null;
+  new_plan_name?: string | null;
+  /**
+   * The subscription amount, in minor units.
+   */
+  amount?: number;
+  /**
+   * ISO 4217 code.
+   */
+  currency?: string;
+};
+
+/**
+ * An invoice that has become overdue. Sent once per invoice.
+ */
+export type InvoiceOverdueWebhookObject = {
+  id: string;
+  object: string;
+  invoice_id: string;
+  customer_id: string | null;
+  subscription_id: string | null;
+  /**
+   * The invoice total, in minor units.
+   */
+  amount_minor: number;
+  /**
+   * ISO 4217 code.
+   */
+  currency: string;
+  due_date: string;
+  /**
+   * Always 0: the event is sent once.
+   */
+  days_overdue: number;
+  /**
+   * Always 0: the event is sent once.
+   */
+  overdue_step: number;
+  invoice_status: string;
+};
+
+/**
+ * The envelope for all webhook event deliveries. Contains the event type, timestamp, and the affected object in the data field.
+ */
+export type PaymentSucceededWebhookEvent = {
+  /**
+   * Unique event identifier
+   */
+  id: string;
+  /**
+   * Always `event`.
+   */
+  object: "event";
+  /**
+   * Event type using dot notation (e.g., `payment.succeeded`)
+   */
+  type: string;
+  /**
+   * Unix timestamp when the event was created
+   */
+  created: number;
+  /**
+   * Whether this event occurred in live mode
+   */
+  livemode?: boolean;
+  /**
+   * The API version the endpoint was created on, which the event names follow. An endpoint with no pinned version receives the current default.
+   */
+  api_version: string;
+  /**
+   * Event payload. `object` is the affected object; some events carry related records beside it. A **thin event** is sent instead when the full envelope is longer than 262,144 characters: the same envelope, with `data` holding only `object` (its `id`, if it has one, and `object`) and `truncated: true`. Fetch the record from the API.
+   */
+  data: {
+    object: PaymentSucceededWebhookObject | WebhookObjectReference;
+    /**
+     * Previous values of attributes that changed (for update events)
+     */
+    previous_attributes?: {
+      [key: string]: unknown;
+    };
+    /**
+     * Sent, as `true`, on a thin event only.
+     */
+    truncated?: boolean;
+  };
+};
+
+/**
+ * The envelope for all webhook event deliveries. Contains the event type, timestamp, and the affected object in the data field.
+ */
+export type PaymentFailedWebhookEvent = {
+  /**
+   * Unique event identifier
+   */
+  id: string;
+  /**
+   * Always `event`.
+   */
+  object: "event";
+  /**
+   * Event type using dot notation (e.g., `payment.succeeded`)
+   */
+  type: string;
+  /**
+   * Unix timestamp when the event was created
+   */
+  created: number;
+  /**
+   * Whether this event occurred in live mode
+   */
+  livemode?: boolean;
+  /**
+   * The API version the endpoint was created on, which the event names follow. An endpoint with no pinned version receives the current default.
+   */
+  api_version: string;
+  /**
+   * Event payload. `object` is the affected object; some events carry related records beside it. A **thin event** is sent instead when the full envelope is longer than 262,144 characters: the same envelope, with `data` holding only `object` (its `id`, if it has one, and `object`) and `truncated: true`. Fetch the record from the API.
+   */
+  data: {
+    object: PaymentFailedWebhookObject | WebhookObjectReference;
+    /**
+     * Previous values of attributes that changed (for update events)
+     */
+    previous_attributes?: {
+      [key: string]: unknown;
+    };
+    /**
+     * Sent, as `true`, on a thin event only.
+     */
+    truncated?: boolean;
+  };
+};
+
+/**
+ * The envelope for all webhook event deliveries. Contains the event type, timestamp, and the affected object in the data field.
+ */
+export type RefundSucceededWebhookEvent = {
+  /**
+   * Unique event identifier
+   */
+  id: string;
+  /**
+   * Always `event`.
+   */
+  object: "event";
+  /**
+   * Event type using dot notation (e.g., `payment.succeeded`)
+   */
+  type: string;
+  /**
+   * Unix timestamp when the event was created
+   */
+  created: number;
+  /**
+   * Whether this event occurred in live mode
+   */
+  livemode?: boolean;
+  /**
+   * The API version the endpoint was created on, which the event names follow. An endpoint with no pinned version receives the current default.
+   */
+  api_version: string;
+  /**
+   * Event payload. `object` is the affected object; some events carry related records beside it. A **thin event** is sent instead when the full envelope is longer than 262,144 characters: the same envelope, with `data` holding only `object` (its `id`, if it has one, and `object`) and `truncated: true`. Fetch the record from the API.
+   */
+  data: {
+    object: RefundSucceededWebhookObject | WebhookObjectReference;
+    /**
+     * Previous values of attributes that changed (for update events)
+     */
+    previous_attributes?: {
+      [key: string]: unknown;
+    };
+    /**
+     * Sent, as `true`, on a thin event only.
+     */
+    truncated?: boolean;
+  };
+};
+
+/**
+ * The envelope for all webhook event deliveries. Contains the event type, timestamp, and the affected object in the data field.
+ */
+export type CustomerWebhookEvent = {
+  /**
+   * Unique event identifier
+   */
+  id: string;
+  /**
+   * Always `event`.
+   */
+  object: "event";
+  /**
+   * Event type using dot notation (e.g., `payment.succeeded`)
+   */
+  type: string;
+  /**
+   * Unix timestamp when the event was created
+   */
+  created: number;
+  /**
+   * Whether this event occurred in live mode
+   */
+  livemode?: boolean;
+  /**
+   * The API version the endpoint was created on, which the event names follow. An endpoint with no pinned version receives the current default.
+   */
+  api_version: string;
+  /**
+   * Event payload. `object` is the affected object; some events carry related records beside it. A **thin event** is sent instead when the full envelope is longer than 262,144 characters: the same envelope, with `data` holding only `object` (its `id`, if it has one, and `object`) and `truncated: true`. Fetch the record from the API.
+   */
+  data: {
+    object: CustomerWebhookObject | WebhookObjectReference;
+    /**
+     * Previous values of attributes that changed (for update events)
+     */
+    previous_attributes?: {
+      [key: string]: unknown;
+    };
+    /**
+     * Sent, as `true`, on a thin event only.
+     */
+    truncated?: boolean;
+  };
+};
+
+/**
+ * The envelope for all webhook event deliveries. Contains the event type, timestamp, and the affected object in the data field.
+ */
+export type SubscriptionCreatedWebhookEvent = {
+  /**
+   * Unique event identifier
+   */
+  id: string;
+  /**
+   * Always `event`.
+   */
+  object: "event";
+  /**
+   * Event type using dot notation (e.g., `payment.succeeded`)
+   */
+  type: string;
+  /**
+   * Unix timestamp when the event was created
+   */
+  created: number;
+  /**
+   * Whether this event occurred in live mode
+   */
+  livemode?: boolean;
+  /**
+   * The API version the endpoint was created on, which the event names follow. An endpoint with no pinned version receives the current default.
+   */
+  api_version: string;
+  /**
+   * Event payload. `object` is the affected object; some events carry related records beside it. A **thin event** is sent instead when the full envelope is longer than 262,144 characters: the same envelope, with `data` holding only `object` (its `id`, if it has one, and `object`) and `truncated: true`. Fetch the record from the API.
+   */
+  data: {
+    object: SubscriptionCreatedWebhookObject | WebhookObjectReference;
+    /**
+     * Previous values of attributes that changed (for update events)
+     */
+    previous_attributes?: {
+      [key: string]: unknown;
+    };
+    /**
+     * Sent, as `true`, on a thin event only.
+     */
+    truncated?: boolean;
+  };
+};
+
+/**
+ * The envelope for all webhook event deliveries. Contains the event type, timestamp, and the affected object in the data field.
+ */
+export type SubscriptionCanceledWebhookEvent = {
+  /**
+   * Unique event identifier
+   */
+  id: string;
+  /**
+   * Always `event`.
+   */
+  object: "event";
+  /**
+   * Event type using dot notation (e.g., `payment.succeeded`)
+   */
+  type: string;
+  /**
+   * Unix timestamp when the event was created
+   */
+  created: number;
+  /**
+   * Whether this event occurred in live mode
+   */
+  livemode?: boolean;
+  /**
+   * The API version the endpoint was created on, which the event names follow. An endpoint with no pinned version receives the current default.
+   */
+  api_version: string;
+  /**
+   * Event payload. `object` is the affected object; some events carry related records beside it. A **thin event** is sent instead when the full envelope is longer than 262,144 characters: the same envelope, with `data` holding only `object` (its `id`, if it has one, and `object`) and `truncated: true`. Fetch the record from the API.
+   */
+  data: {
+    object: SubscriptionCanceledWebhookObject | WebhookObjectReference;
+    /**
+     * Previous values of attributes that changed (for update events)
+     */
+    previous_attributes?: {
+      [key: string]: unknown;
+    };
+    /**
+     * Sent, as `true`, on a thin event only.
+     */
+    truncated?: boolean;
+  };
+};
+
+/**
+ * The envelope for all webhook event deliveries. Contains the event type, timestamp, and the affected object in the data field.
+ */
+export type InvoiceOverdueWebhookEvent = {
+  /**
+   * Unique event identifier
+   */
+  id: string;
+  /**
+   * Always `event`.
+   */
+  object: "event";
+  /**
+   * Event type using dot notation (e.g., `payment.succeeded`)
+   */
+  type: string;
+  /**
+   * Unix timestamp when the event was created
+   */
+  created: number;
+  /**
+   * Whether this event occurred in live mode
+   */
+  livemode?: boolean;
+  /**
+   * The API version the endpoint was created on, which the event names follow. An endpoint with no pinned version receives the current default.
+   */
+  api_version: string;
+  /**
+   * Event payload. `object` is the affected object; some events carry related records beside it. A **thin event** is sent instead when the full envelope is longer than 262,144 characters: the same envelope, with `data` holding only `object` (its `id`, if it has one, and `object`) and `truncated: true`. Fetch the record from the API.
+   */
+  data: {
+    object: InvoiceOverdueWebhookObject | WebhookObjectReference;
+    /**
+     * Previous values of attributes that changed (for update events)
+     */
+    previous_attributes?: {
+      [key: string]: unknown;
+    };
+    /**
+     * Sent, as `true`, on a thin event only.
+     */
+    truncated?: boolean;
+  };
+};
+
+/**
+ * The envelope for all webhook event deliveries. Contains the event type, timestamp, and the affected object in the data field.
+ */
+export type OrderWebhookEvent = {
+  /**
+   * Unique event identifier
+   */
+  id: string;
+  /**
+   * Always `event`.
+   */
+  object: "event";
+  /**
+   * Event type using dot notation (e.g., `payment.succeeded`)
+   */
+  type: string;
+  /**
+   * Unix timestamp when the event was created
+   */
+  created: number;
+  /**
+   * Whether this event occurred in live mode
+   */
+  livemode?: boolean;
+  /**
+   * The API version the endpoint was created on, which the event names follow. An endpoint with no pinned version receives the current default.
+   */
+  api_version: string;
+  /**
+   * Event payload. `object` is the affected object; some events carry related records beside it. A **thin event** is sent instead when the full envelope is longer than 262,144 characters: the same envelope, with `data` holding only `object` (its `id`, if it has one, and `object`) and `truncated: true`. Fetch the record from the API.
+   */
+  data: {
+    object: Order | WebhookObjectReference;
+    /**
+     * Previous values of attributes that changed (for update events)
+     */
+    previous_attributes?: {
+      [key: string]: unknown;
+    };
+    /**
+     * Sent, as `true`, on a thin event only.
+     */
+    truncated?: boolean;
   };
 };
 
@@ -589,21 +1167,6 @@ export type InvoiceCollection = {
   submission_date: string | null;
 };
 
-export type MerchantActionForbiddenError =
-  | ForbiddenError
-  | MerchantAuthorizationDeniedError;
-
-/**
- * Returned when the merchant authorization policy denies this action for the caller.
- */
-export type MerchantAuthorizationDeniedError = {
-  success: false;
-  error: string;
-  action: string;
-  resourceType: string;
-  reason?: string;
-};
-
 /**
  * Returned when the invoice cannot take this payment or collection: it is already paid, void, a draft, not recordable or collectable here, a Direct Debit collection for it is still pending, the customer has no usable Direct Debit mandate, or Direct Debit is not enabled. Nothing is changed.
  */
@@ -681,9 +1244,19 @@ export type ApiError = {
 /**
  * Returned when a required audit row (an authorization decision, or a lifecycle row written before the effect) could not be written. The action was not performed; retry later.
  */
-export type AuthorizationAuditUnavailableError = {
-  success: false;
-  error: string;
+export type ServiceUnavailableError = {
+  error: {
+    type: "api_error";
+    code: "service_unavailable";
+    message: string;
+    request_id?: string;
+    /**
+     * Additional context (e.g. `reason`)
+     */
+    details?: {
+      [key: string]: unknown;
+    };
+  };
 };
 
 /**
@@ -811,7 +1384,7 @@ export type InvoiceCreditNote = {
    */
   currency: string;
   /**
-   * Credit note status: draft, issued, or void
+   * Credit note status: draft, pending, issued, applied, failed, or voided
    */
   status: string;
   /**
@@ -848,8 +1421,57 @@ export type InvoiceCreditNote = {
  * A single credit note with request tracking metadata.
  */
 export type CreditNoteResponse = {
-  data: InvoiceCreditNote;
+  data: CreditNote;
   requestId: string;
+};
+
+/**
+ * A credit note formally reduces the amount owed on an invoice. It is the accounting counterpart of a refund — the credit note is the document, the refund is the money movement.
+ */
+export type CreditNote = {
+  id: string;
+  credit_note_number: string | null;
+  /**
+   * The invoice this credit note is for
+   */
+  invoice_id: string;
+  customer_id: string | null;
+  /**
+   * Credit amount in cents
+   */
+  amount_minor: number;
+  /**
+   * Tax portion of the credit in cents
+   */
+  tax_amount_minor: number | null;
+  currency: string;
+  credit_method:
+    | "refund_to_payment_method"
+    | "customer_balance"
+    | "external"
+    | null;
+  reason: string | null;
+  reason_code:
+    | "customer_request"
+    | "duplicate_charge"
+    | "service_issue"
+    | "billing_error"
+    | "subscription_cancellation"
+    | "proration"
+    | "other"
+    | null;
+  status: "draft" | "pending" | "issued" | "applied" | "failed" | "voided";
+  /**
+   * Associated refund ID if credit method is refund_to_payment_method
+   */
+  refund_id?: string | null;
+  subscription_id?: string | null;
+  subscription_canceled?: boolean;
+  is_prorated?: boolean;
+  pdf_url: string | null;
+  issued_at: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type CreditNoteLineAllocationInputV1 = {
@@ -1006,6 +1628,10 @@ export type Product = {
    */
   seo_description?: string | null;
   /**
+   * The product's GTIN (barcode number), digits only
+   */
+  gtin?: string | null;
+  /**
    * Whether the product is listed on the Storefront. hidden: only payment links and invoices. scheduled: listed from store_visible_from.
    */
   store_visibility?: "visible" | "hidden" | "scheduled";
@@ -1021,6 +1647,18 @@ export type Product = {
    * Tax code for tax calculation
    */
   tax_code?: string | null;
+  /**
+   * standard, or wallet_top_up: a fixed one-time sale that credits the buyer's wallet. A top-up is always stored-value liability, untaxed at sale, with no fulfillment or stock. Set at create and cannot change. wallet_top_up must be enabled for the merchant.
+   */
+  sale_role?: "standard" | "wallet_top_up";
+  /**
+   * Wallet top-up bonus: fixed (top_up_bonus_value in minor units) or percent (top_up_bonus_value in basis points, 1-10000).
+   */
+  top_up_bonus_kind?: "fixed" | "percent" | null;
+  /**
+   * Wallet top-up bonus amount: minor units when fixed, basis points when percent
+   */
+  top_up_bonus_value?: number | null;
   /**
    * Custom key-value metadata. Omitted when the product has none.
    */
@@ -1146,6 +1784,10 @@ export type CreateProductRequest = {
    */
   seo_description?: string | null;
   /**
+   * The product's GTIN: its barcode number (EAN-8, UPC-A, EAN-13 or GTIN-14). Spaces and hyphens are removed and the check digit is verified. Null clears it.
+   */
+  gtin?: string | null;
+  /**
    * Whether the product is listed on the Storefront. hidden: only payment links and invoices. scheduled: listed from store_visible_from.
    */
   store_visibility?: "visible" | "hidden" | "scheduled";
@@ -1201,6 +1843,18 @@ export type CreateProductRequest = {
    * Product image S3 key or public URL (upload via /internal/storage first)
    */
   image_url?: string | null;
+  /**
+   * standard, or wallet_top_up: a fixed one-time sale that credits the buyer's wallet. A top-up is always stored-value liability, untaxed at sale, with no fulfillment or stock. Set at create and cannot change. wallet_top_up must be enabled for the merchant.
+   */
+  sale_role?: "standard" | "wallet_top_up";
+  /**
+   * Wallet top-up bonus: fixed (top_up_bonus_value in minor units) or percent (top_up_bonus_value in basis points, 1-10000).
+   */
+  top_up_bonus_kind?: "fixed" | "percent" | null;
+  /**
+   * Wallet top-up bonus amount: minor units when fixed, basis points (100 = 1%) when percent. Set on create; the bonus cannot change afterwards. On update, omit both or send the stored values.
+   */
+  top_up_bonus_value?: number | null;
 };
 
 /**
@@ -1270,6 +1924,10 @@ export type UpdateProductRequest = {
    */
   seo_description?: string | null;
   /**
+   * The product's GTIN: its barcode number (EAN-8, UPC-A, EAN-13 or GTIN-14). Spaces and hyphens are removed and the check digit is verified. Null clears it.
+   */
+  gtin?: string | null;
+  /**
    * Whether the product is listed on the Storefront. hidden: only payment links and invoices. scheduled: listed from store_visible_from.
    */
   store_visibility?: "visible" | "hidden" | "scheduled";
@@ -1319,10 +1977,21 @@ export type UpdateProductRequest = {
    * Product image S3 key or public URL. Pass null to remove.
    */
   image_url?: string | null;
+  /**
+   * Wallet top-up bonus: fixed (top_up_bonus_value in minor units) or percent (top_up_bonus_value in basis points, 1-10000).
+   */
+  top_up_bonus_kind?: "fixed" | "percent" | null;
+  /**
+   * Wallet top-up bonus amount: minor units when fixed, basis points (100 = 1%) when percent. Set on create; the bonus cannot change afterwards. On update, omit both or send the stored values.
+   */
+  top_up_bonus_value?: number | null;
 };
 
 export type ProductCollectionListResponse = {
   data: Array<ProductCollection>;
+  has_more: boolean;
+  limit: number;
+  offset: number;
 };
 
 /**
@@ -1351,6 +2020,10 @@ export type ProductCollection = {
   updated_at: string;
 };
 
+export type ProductCollectionResponse = {
+  data: ProductCollection;
+};
+
 /**
  * `error` is a string here, not the `{ type, code, message }` object most endpoints return. It holds the message; `code` is the machine-readable code to branch on, and a 422 for unknown products also lists `product_ids`.
  */
@@ -1358,10 +2031,6 @@ export type ProductCollectionError = {
   error: string;
   code?: string;
   product_ids?: Array<string>;
-};
-
-export type ProductCollectionResponse = {
-  data: ProductCollection;
 };
 
 export type ProductCollectionCreateResponse = {
@@ -1444,21 +2113,21 @@ export type NoPaymentMethodsAvailableError = {
  * Parameters for creating a hosted checkout session. Customers are redirected to complete payment on a RevKeen-hosted page.
  */
 export type CreateCheckoutSessionInput = {
-  invoiceId: string;
+  invoice_id: string;
   /**
    * Three-letter ISO currency code. Defaults to the merchant's default currency.
    */
   currency?: string;
-  successUrl?: string;
-  cancelUrl?: string;
+  success_url?: string;
+  cancel_url?: string;
   /**
    * Payment methods to offer. Intersected with merchant capabilities. Defaults to merchant config.
    */
-  allowedMethods?: Array<"card" | "direct_debit" | "in_store">;
+  allowed_methods?: Array<"card" | "direct_debit" | "in_store">;
   /**
    * Target a registered companion device. Session is pushed via SSE to the device.
    */
-  companionDeviceId?: string;
+  companion_device_id?: string;
 };
 
 export type CheckoutSessionRetrieveResponse = {
@@ -1490,6 +2159,27 @@ export type CheckoutSession = {
   created_at: string | null;
   allowed_methods: Array<string>;
   selected_method: string | null;
+  /**
+   * Campaign tags of the last tagged checkout link opened before paying, or null when there are none. A renewal carries the tags that won the subscription.
+   */
+  attribution: {
+    /**
+     * `utm_source` of the link, or null when it had none
+     */
+    utm_source: string | null;
+    /**
+     * `utm_medium` of the link, or null when it had none
+     */
+    utm_medium: string | null;
+    /**
+     * `utm_campaign` of the link, or null when it had none
+     */
+    utm_campaign: string | null;
+    /**
+     * The merchant's own `reference_id` from the link, not a RevKeen id, or null
+     */
+    reference_id: string | null;
+  } | null;
 };
 
 export type CheckoutSessionExpireResponse = {
@@ -1719,6 +2409,14 @@ export type StorefrontProduct = {
    * Meta description. Null means use the description.
    */
   seo_description: string | null;
+  /**
+   * The product's GTIN (barcode number), digits only. Null when not set.
+   */
+  gtin?: string | null;
+  /**
+   * When the product was created (ISO 8601). Null when unknown. A store can use it to show a New badge.
+   */
+  created_at?: string | null;
 };
 
 /**
@@ -1751,6 +2449,14 @@ export type StorefrontPrice = {
    * The variant's image as a browser URL. Null when not set.
    */
   image_url?: string | null;
+  /**
+   * The variant's GTIN (barcode number), digits only. Null when not set.
+   */
+  gtin?: string | null;
+  /**
+   * The price's customer-facing name as the merchant set it, for example Pro. Null when not set; label the price by product name and interval instead.
+   */
+  name?: string | null;
 };
 
 /**
@@ -1891,6 +2597,38 @@ export type StorefrontKeyStatus = {
   last_used_at: string | null;
 };
 
+export type ConnectionResponse = {
+  data: Connection;
+};
+
+export type Connection = {
+  /**
+   * Object type
+   */
+  object: "connection";
+  /**
+   * The one business this credential acts for
+   */
+  business: {
+    /**
+     * The business this credential acts for
+     */
+    id: string;
+    /**
+     * Display name of the business, or null when it has not set one
+     */
+    name: string | null;
+  };
+  /**
+   * false for a test business. Events from this business carry the same value.
+   */
+  livemode: boolean;
+  /**
+   * Permissions granted to this credential
+   */
+  scopes: Array<string>;
+};
+
 /**
  * A business entity (company) associated with a customer for B2B billing.
  */
@@ -1964,28 +2702,91 @@ export type Business = {
 };
 
 /**
- * One-call customer snapshot: identity, subscriptions, and recent invoices.
+ * One-call customer snapshot: identity, subscriptions, and invoices. Each list says whether it was cut short.
  */
 export type CustomerStateResponse = {
-  customer: {
-    [key: string]: unknown;
-  };
+  customer: CustomerStateCustomer;
   subscriptions: {
-    active: Array<{
-      [key: string]: unknown;
-    }>;
-    all: Array<{
-      [key: string]: unknown;
-    }>;
+    /**
+     * Active, trialing and past-due subscriptions, newest first, read on their own (up to 50).
+     */
+    active: Array<CustomerStateSubscription>;
+    /**
+     * True when the customer has more active subscriptions than `active` holds.
+     */
+    active_has_more: boolean;
+    /**
+     * The newest 20 subscriptions in any state.
+     */
+    all: Array<CustomerStateSubscription>;
+    /**
+     * True when the customer has more subscriptions than `all` holds.
+     */
+    all_has_more: boolean;
   };
   invoices: {
-    overdue: Array<{
-      [key: string]: unknown;
-    }>;
-    recent: Array<{
-      [key: string]: unknown;
-    }>;
+    /**
+     * Overdue invoices, newest first, read on their own (up to 50). Overdue means unsettled and past due, in dunning, or marked overdue.
+     */
+    overdue: Array<CustomerStateInvoice>;
+    /**
+     * True when the customer has more overdue invoices than `overdue` holds.
+     */
+    overdue_has_more: boolean;
+    /**
+     * The newest 10 invoices in any state.
+     */
+    recent: Array<CustomerStateInvoice>;
+    /**
+     * True when the customer has more invoices than `recent` holds.
+     */
+    recent_has_more: boolean;
   };
+};
+
+/**
+ * Who the customer is.
+ */
+export type CustomerStateCustomer = {
+  /**
+   * Customer id
+   */
+  id: string;
+  email: string | null;
+  name: string | null;
+  company_name: string | null;
+  created_at: string | null;
+};
+
+/**
+ * One subscription of the customer.
+ */
+export type CustomerStateSubscription = {
+  id: string;
+  status: string | null;
+  /**
+   * Recurring amount in minor units
+   */
+  amount_minor: number | null;
+  currency: string | null;
+  current_period_end: string | null;
+  product_id: string | null;
+  price_id: string | null;
+};
+
+/**
+ * One invoice of the customer.
+ */
+export type CustomerStateInvoice = {
+  id: string;
+  status: string | null;
+  /**
+   * Amount still due in minor units. Null when the invoice records none; never the invoice total.
+   */
+  amount_due_minor: number | null;
+  currency: string | null;
+  due_date: string | null;
+  overdue: boolean;
 };
 
 /**
@@ -2031,9 +2832,9 @@ export type CustomerSubscription = {
 };
 
 /**
- * An order belonging to a specific customer, with line items and fulfillment status.
+ * A fulfillment belonging to a specific customer, with its status and totals.
  */
-export type CustomerOrder = {
+export type CustomerFulfillment = {
   id: string;
   public_id: string;
   customer_id: string;
@@ -2079,7 +2880,7 @@ export type CustomerCreateResponse = {
      */
     merchant_ref_id?: string;
     /**
-     * Your system's identifier for this customer, set with externalId on create or update. Unique per merchant and source: no two customers whose external id you set through the API can share one, but a customer synced from an integration can carry the same value, and that integration's identifier is what such a customer shows here. Send it as external_customer_id when ingesting usage events, or look customers up with GET /v2/customers?external_id=.
+     * Your system's identifier for this customer, set with external_id on create or update. Unique per merchant and source: no two customers whose external id you set through the API can share one, but a customer synced from an integration can carry the same value, and that integration's identifier is what such a customer shows here. Send it as external_customer_id when ingesting usage events, or look customers up with GET /v2/customers?external_id=.
      */
     external_id?: string;
     /**
@@ -2150,6 +2951,22 @@ export type CustomerCreateResponse = {
 };
 
 /**
+ * Returned when the request body fails validation. `param` names the field to fix.
+ */
+export type BodyValidationError = {
+  error: {
+    type: "invalid_request_error";
+    code: "parameter_invalid" | "validation_error";
+    message: string;
+    request_id?: string;
+    /**
+     * The body field that was rejected, as a dotted path.
+     */
+    param?: string;
+  };
+};
+
+/**
  * A paginated list of customers matching the query filters.
  */
 export type CustomerListResponse = {
@@ -2167,7 +2984,7 @@ export type CustomerListResponse = {
      */
     merchant_ref_id?: string;
     /**
-     * Your system's identifier for this customer, set with externalId on create or update. Unique per merchant and source: no two customers whose external id you set through the API can share one, but a customer synced from an integration can carry the same value, and that integration's identifier is what such a customer shows here. Send it as external_customer_id when ingesting usage events, or look customers up with GET /v2/customers?external_id=.
+     * Your system's identifier for this customer, set with external_id on create or update. Unique per merchant and source: no two customers whose external id you set through the API can share one, but a customer synced from an integration can carry the same value, and that integration's identifier is what such a customer shows here. Send it as external_customer_id when ingesting usage events, or look customers up with GET /v2/customers?external_id=.
      */
     external_id?: string;
     /**
@@ -2260,7 +3077,7 @@ export type CustomerRetrieveResponse = {
      */
     merchant_ref_id?: string;
     /**
-     * Your system's identifier for this customer, set with externalId on create or update. Unique per merchant and source: no two customers whose external id you set through the API can share one, but a customer synced from an integration can carry the same value, and that integration's identifier is what such a customer shows here. Send it as external_customer_id when ingesting usage events, or look customers up with GET /v2/customers?external_id=.
+     * Your system's identifier for this customer, set with external_id on create or update. Unique per merchant and source: no two customers whose external id you set through the API can share one, but a customer synced from an integration can carry the same value, and that integration's identifier is what such a customer shows here. Send it as external_customer_id when ingesting usage events, or look customers up with GET /v2/customers?external_id=.
      */
     external_id?: string;
     /**
@@ -2348,7 +3165,7 @@ export type CustomerUpdateResponse = {
      */
     merchant_ref_id?: string;
     /**
-     * Your system's identifier for this customer, set with externalId on create or update. Unique per merchant and source: no two customers whose external id you set through the API can share one, but a customer synced from an integration can carry the same value, and that integration's identifier is what such a customer shows here. Send it as external_customer_id when ingesting usage events, or look customers up with GET /v2/customers?external_id=.
+     * Your system's identifier for this customer, set with external_id on create or update. Unique per merchant and source: no two customers whose external id you set through the API can share one, but a customer synced from an integration can carry the same value, and that integration's identifier is what such a customer shows here. Send it as external_customer_id when ingesting usage events, or look customers up with GET /v2/customers?external_id=.
      */
     external_id?: string;
     /**
@@ -2712,6 +3529,27 @@ export type Subscription = {
    * The saved payment method the subscription charges
    */
   payment_method_id?: string | null;
+  /**
+   * Campaign tags of the last tagged checkout link opened before paying, or null when there are none. A renewal carries the tags that won the subscription.
+   */
+  attribution?: {
+    /**
+     * `utm_source` of the link, or null when it had none
+     */
+    utm_source: string | null;
+    /**
+     * `utm_medium` of the link, or null when it had none
+     */
+    utm_medium: string | null;
+    /**
+     * `utm_campaign` of the link, or null when it had none
+     */
+    utm_campaign: string | null;
+    /**
+     * The merchant's own `reference_id` from the link, not a RevKeen id, or null
+     */
+    reference_id: string | null;
+  } | null;
 };
 
 /**
@@ -2877,7 +3715,7 @@ export type SubscriptionPlanChangeError = {
   error: {
     type: "invalid_request_error";
     /**
-     * `parameter_invalid`: the body failed validation. `invalid_status`: only active, trialing or past_due subscriptions can change plan. `resource_missing`: `newPlanId` names no price or product of yours. `price_missing`: the subscription has no current price. `price_not_recurring`, `interval_mismatch`, `currency_mismatch`: the new price is not a recurring price on the subscription's interval and currency. `price_amount_missing`: the new price has no amount above zero.
+     * `parameter_invalid`: the body failed validation. `invalid_status`: only active, trialing or past_due subscriptions can change plan. `resource_missing`: `newPlanId` names no price or product of yours. `price_missing`: the subscription has no current price. `price_not_recurring`, `interval_mismatch`, `currency_mismatch`: the new price is not a recurring price on the subscription's interval and currency. `price_amount_missing`: the new price has no amount above zero. `charge_now_card_only`: on `RevKeen-Version` `2026-11-02` or later, `prorationBehavior: invoice_immediately` means charge the card now, which only a card subscription can do; send `next_invoice`.
      */
     code:
       | "parameter_invalid"
@@ -2888,7 +3726,8 @@ export type SubscriptionPlanChangeError = {
       | "interval_mismatch"
       | "currency_mismatch"
       | "price_amount_missing"
-      | "invalid_request";
+      | "invalid_request"
+      | "charge_now_card_only";
     message: string;
     param?: string;
     request_id?: string;
@@ -2898,6 +3737,19 @@ export type SubscriptionPlanChangeError = {
     details?: {
       [key: string]: unknown;
     };
+  };
+};
+
+/**
+ * Returned on `RevKeen-Version` `2026-11-02` or later for `prorationBehavior: invoice_immediately` on a card subscription: charging a card at the moment of a plan change is a dashboard action that needs a signed-in member. Send `next_invoice`. Nothing was changed.
+ */
+export type SubscriptionChargeNowInteractiveSessionError = {
+  error: {
+    type: "invalid_request_error";
+    code: "charge_now_requires_interactive_session";
+    message: string;
+    param?: string;
+    request_id?: string;
   };
 };
 
@@ -2930,7 +3782,7 @@ export type PreviewSubscriptionPlanChangeInput = {
    */
   newPlanId: string;
   /**
-   * As for the change. `next_invoice` (default; `invoice_immediately` is applied the same way) prorates onto the next renewal invoice; `none` previews a change with no proration.
+   * As for the change. `next_invoice` (default; `invoice_immediately` is applied the same way on versions up to `2026-05-01`) prorates onto the next renewal invoice; `none` previews a change with no proration.
    */
   prorationBehavior?: "invoice_immediately" | "next_invoice" | "none";
   /**
@@ -3235,6 +4087,101 @@ export type AnalyticsRevenueTimeSeriesValidationError = {
   };
 };
 
+export type CampaignReport = {
+  /**
+   * At most 200 campaigns, by sales, then visits
+   */
+  campaigns: Array<CampaignReportRow>;
+  range: {
+    /**
+     * Start of the range reported
+     */
+    from: string;
+    /**
+     * End of the range reported
+     */
+    to: string;
+  };
+};
+
+export type CampaignReportRow = {
+  /**
+   * The campaign's utm_source, null when its links carry none
+   */
+  utm_source: string | null;
+  /**
+   * The campaign's utm_medium, null when its links carry none
+   */
+  utm_medium: string | null;
+  /**
+   * The campaign's utm_campaign, null when its links carry none
+   */
+  utm_campaign: string | null;
+  /**
+   * Link visits with these tags in the range, known bots excluded
+   */
+  visits: number;
+  /**
+   * First sales paid in the range. Renewals are not counted.
+   */
+  sales: number;
+  /**
+   * `sales` divided by `visits`; null when there are no visits
+   */
+  conversion_rate: number | null;
+  /**
+   * Customers whose first ever paid order with you, through any channel, is one of this campaign's first sales in the range. Sales with no customer are not counted.
+   */
+  new_customers: number;
+  /**
+   * The campaign's other customers with a first sale in the range: they had paid you before. A new customer who buys again is counted once, as new.
+   */
+  returning_customers: number;
+  /**
+   * One entry per currency. Never added across currencies.
+   */
+  revenue: Array<CampaignReportRevenue>;
+};
+
+export type CampaignReportRevenue = {
+  /**
+   * ISO 4217 currency code
+   */
+  currency: string;
+  /**
+   * First sales paid in this currency. The currencies add up to the campaign's `sales`.
+   */
+  sales: number;
+  /**
+   * Revenue from first sales, in minor units, net of refunds
+   */
+  first_sales: number;
+  /**
+   * What a first sale was worth on average in this currency, in minor units: the amount paid, tax and shipping included, before refunds, rounded half up. Null when `sales` is 0.
+   */
+  average_order_value: number | null;
+  /**
+   * Revenue from renewals and subscription updates, in minor units, net of refunds
+   */
+  renewals: number;
+};
+
+/**
+ * Returned when a query parameter fails validation. `param` names the parameter to fix.
+ */
+export type AnalyticsCampaignsValidationError = {
+  error: {
+    type: "invalid_request_error";
+    code: "parameter_invalid";
+    message: string;
+    request_id?: string;
+    /**
+     * The query parameter that was rejected.
+     */
+    param: "from" | "to";
+  };
+};
+
 /**
  * A payout represents funds settled from processed payments to your bank account. Track settlement batches and reconcile amounts.
  */
@@ -3380,13 +4327,21 @@ export type RefundCreateResponse = {
 };
 
 /**
- * Parameters for creating a refund. Specify the transaction ID and optionally a partial amount.
+ * Parameters for creating a refund. Name the sale with exactly one of `payment_id`, `transaction` or `payment_intent`, and optionally a partial amount.
  */
 export type CreateRefundInput = {
   /**
-   * The sale transaction to refund: a `transactions.id` (UUID), as returned by `GET /v2/transactions` or a charge. A payment-intent id is not accepted. The sale must be `succeeded`, `settled` or `partially_refunded`; several partial refunds are allowed until the sale is fully refunded.
+   * The sale transaction to refund: a `transactions.id` (UUID), as returned by `GET /v2/transactions` or a charge. Name the sale with exactly one of `payment_id`, `transaction` or `payment_intent`. The sale must be `succeeded`, `settled` or `partially_refunded`; several partial refunds are allowed until the sale is fully refunded.
    */
-  payment_id: string;
+  payment_id?: string;
+  /**
+   * The same as `payment_id`: the `transactions.id` of the sale. Send exactly one of `payment_id`, `transaction` or `payment_intent`.
+   */
+  transaction?: string;
+  /**
+   * A payment intent (`pi_...` id or UUID) that was charged: the refund is for the sale it recorded (its `transaction`). Answers 404 `resource_missing` for an intent that is not yours and 409 `payment_intent_not_charged` for one that has no sale. Send exactly one of `payment_id`, `transaction` or `payment_intent`.
+   */
+  payment_intent?: string;
   /**
    * Amount to refund in cents. If not provided, refunds the full remaining amount.
    */
@@ -3494,6 +4449,22 @@ export type VoidRetrieveResponse = {
 };
 
 /**
+ * Returned when a query parameter fails validation. `param` names the parameter to fix.
+ */
+export type VoidRetrieveValidationError = {
+  error: {
+    type: "invalid_request_error";
+    code: "parameter_invalid";
+    message: string;
+    request_id?: string;
+    /**
+     * The query parameter that was rejected.
+     */
+    param: "id";
+  };
+};
+
+/**
  * The newly created void object confirming the unsettled payment was canceled.
  */
 export type VoidCreateResponse = {
@@ -3528,61 +4499,13 @@ export type CreateVoidInput = {
  */
 export type CreditNoteListResponse = {
   data: Array<CreditNote>;
-  meta: {
+  requestId: string;
+  meta?: {
     total: number;
     limit: number;
     offset: number;
     has_more: boolean;
   };
-};
-
-/**
- * A credit note formally reduces the amount owed on an invoice. It is the accounting counterpart of a refund — the credit note is the document, the refund is the money movement.
- */
-export type CreditNote = {
-  id: string;
-  credit_note_number: string | null;
-  /**
-   * The invoice this credit note is for
-   */
-  invoice_id: string;
-  customer_id: string | null;
-  /**
-   * Credit amount in cents
-   */
-  amount_minor: number;
-  /**
-   * Tax portion of the credit in cents
-   */
-  tax_amount_minor: number | null;
-  currency: string;
-  credit_method:
-    | "refund_to_payment_method"
-    | "customer_balance"
-    | "external"
-    | null;
-  reason: string | null;
-  reason_code:
-    | "customer_request"
-    | "duplicate_charge"
-    | "service_issue"
-    | "billing_error"
-    | "subscription_cancellation"
-    | "proration"
-    | "other"
-    | null;
-  status: "draft" | "pending" | "issued" | "applied" | "voided";
-  /**
-   * Associated refund ID if credit method is refund_to_payment_method
-   */
-  refund_id: string | null;
-  subscription_id: string | null;
-  subscription_canceled: boolean;
-  is_prorated: boolean;
-  pdf_url: string | null;
-  issued_at: string | null;
-  created_at: string;
-  updated_at: string;
 };
 
 /**
@@ -3663,7 +4586,7 @@ export type CreateCreditNoteInput = {
    */
   idempotency_key?: string;
   /**
-   * Arbitrary key-value metadata
+   * Arbitrary key-value metadata. `reversal_operations` is reserved for RevKeen processing state and is removed before storage.
    */
   metadata?: {
     [key: string]: unknown;
@@ -4017,6 +4940,22 @@ export type OpenDispute = {
    * Timestamp when the dispute was filed
    */
   disputed_at: string;
+};
+
+/**
+ * Returned when a query parameter fails validation. `param` names the parameter to fix.
+ */
+export type DisputeRetrieveValidationError = {
+  error: {
+    type: "invalid_request_error";
+    code: "parameter_invalid";
+    message: string;
+    request_id?: string;
+    /**
+     * The query parameter that was rejected.
+     */
+    param: "id";
+  };
 };
 
 /**
@@ -5623,29 +6562,29 @@ export type InvoiceLineUsageEventsError = {
 };
 
 /**
- * A paginated list of orders matching the query filters.
+ * A paginated list of fulfillments matching the query filters.
  */
-export type OrderListResponse = {
+export type FulfillmentListResponse = {
   object: "list";
-  data: Array<Order>;
+  data: Array<Fulfillment>;
   has_more: boolean;
   total_count?: number;
 };
 
 /**
- * An order represents a one-off purchase, created when a checkout is fulfilled, with lifecycle operations: update, cancel, and fulfill.
+ * A fulfillment is the delivery side of a one-off purchase, created when a checkout is fulfilled, with lifecycle operations: update, cancel, and fulfill. Formerly Order.
  */
-export type Order = {
+export type Fulfillment = {
   /**
-   * Unique identifier for the order
+   * Unique identifier for the fulfillment
    */
   id: string;
   /**
    * Object type
    */
-  object: "order";
+  object: "fulfillment";
   /**
-   * Public-facing order ID
+   * Public-facing fulfillment ID
    */
   public_id: string;
   /**
@@ -5653,7 +6592,7 @@ export type Order = {
    */
   customer_id?: string | null;
   /**
-   * Order status. draft: Being built. pending: Awaiting payment. paid: Fully paid. partially_paid: Partial payment received. refunded: Refunded. canceled: Canceled. fulfilled: Shipped/delivered.
+   * Fulfillment status. draft: Being built. pending: Awaiting payment. paid: Fully paid. partially_paid: Partial payment received. refunded: Refunded. canceled: Canceled. fulfilled: Shipped/delivered.
    */
   status:
     | "draft"
@@ -5708,7 +6647,7 @@ export type Order = {
    * Amount still due in cents
    */
   amount_due: number;
-  line_items?: Array<OrderLineItem>;
+  line_items?: Array<FulfillmentLine>;
   /**
    * Custom key-value metadata
    */
@@ -5733,11 +6672,19 @@ export type Order = {
 };
 
 /**
- * A line item within an order, representing a product, quantity, and unit price.
+ * A line of a fulfillment, representing a product, quantity, and unit price.
  */
-export type OrderLineItem = {
+export type FulfillmentLine = {
   id: string;
   product_id?: string | null;
+  /**
+   * ID of the price this line sold. For a product with variants, the price is the variant; null for lines sold without a price
+   */
+  price_id?: string | null;
+  /**
+   * SKU of the price this line sold, read from the price; null when the price has no SKU or the line has no price
+   */
+  sku?: string | null;
   description: string;
   quantity: number;
   /**
@@ -5792,9 +6739,9 @@ export type OrderLineItem = {
 };
 
 /**
- * Error response returned when an order operation fails.
+ * Error response returned when a fulfillment operation fails.
  */
-export type OrderErrorResponse = {
+export type FulfillmentErrorResponse = {
   error: {
     type: string;
     code: string;
@@ -5804,9 +6751,9 @@ export type OrderErrorResponse = {
 };
 
 /**
- * Parameters for updating order metadata or notes before fulfillment.
+ * Parameters for updating fulfillment metadata or notes before it is fulfilled.
  */
-export type UpdateOrderRequest = {
+export type UpdateFulfillmentRequest = {
   customer_id?: string | null;
   /**
    * Custom key-value metadata
@@ -5818,9 +6765,9 @@ export type UpdateOrderRequest = {
 };
 
 /**
- * Parameters for canceling an order before fulfillment.
+ * Parameters for canceling a fulfillment before it is fulfilled.
  */
-export type CancelOrderRequest = {
+export type CancelFulfillmentRequest = {
   /**
    * Reason for cancellation
    */
@@ -5828,9 +6775,9 @@ export type CancelOrderRequest = {
 };
 
 /**
- * Parameters for marking an order as fulfilled, with optional tracking and shipping details.
+ * Parameters for marking a fulfillment as fulfilled, with optional tracking and shipping details.
  */
-export type FulfillOrderRequest = {
+export type FulfillFulfillmentRequest = {
   /**
    * Shipping tracking number
    */
@@ -5855,6 +6802,241 @@ export type FulfillOrderRequest = {
    * Send fulfillment notification to customer
    */
   notify_customer?: boolean;
+};
+
+/**
+ * A page of orders, newest first.
+ */
+export type OrderListResponse = {
+  object: "list";
+  data: Array<Order>;
+  /**
+   * Whether more orders exist beyond this page
+   */
+  has_more: boolean;
+  /**
+   * The URL of this list
+   */
+  url: string;
+};
+
+/**
+ * A sale from any channel: checkout, payment link, storefront, terminal, subscription or manual. An order has at most one invoice; a sale paid at the till may have none. Available from API version 2026-12-10.
+ */
+export type Order = {
+  /**
+   * Unique identifier for the order (`ord_…`)
+   */
+  id: string;
+  /**
+   * Object type
+   */
+  object: "order";
+  /**
+   * The merchant's sequential order number, or null when none was assigned
+   */
+  number: number | null;
+  /**
+   * The customer who bought, or null for an anonymous sale
+   */
+  customer_id: string | null;
+  /**
+   * Where the sale was made.
+   */
+  channel:
+    | "checkout"
+    | "payment_link"
+    | "storefront"
+    | "pos"
+    | "terminal"
+    | "subscription"
+    | "manual"
+    | "import";
+  /**
+   * Why the order exists: a one-off purchase, or the first, a renewal, a change or a metered cycle of a subscription.
+   */
+  billing_reason:
+    | "purchase"
+    | "subscription_create"
+    | "subscription_cycle"
+    | "subscription_update"
+    | "subscription_meter_cycle";
+  /**
+   * draft: not yet issued. open: issued, nothing paid. partially_paid: part of an invoiced order is paid. paid: settled in full. partially_refunded / refunded: money returned. void: cancelled before it was paid.
+   */
+  status:
+    | "draft"
+    | "open"
+    | "partially_paid"
+    | "paid"
+    | "partially_refunded"
+    | "refunded"
+    | "void";
+  /**
+   * Three-letter ISO currency code, lowercase
+   */
+  currency: string;
+  /**
+   * Sum of line amounts before discount and tax, in minor units
+   */
+  subtotal: number;
+  /**
+   * Total discount in minor units
+   */
+  discount: number;
+  /**
+   * Total tax in minor units
+   */
+  tax: number;
+  /**
+   * Amount of the sale including tax, in minor units
+   */
+  total: number;
+  /**
+   * Amount paid towards the order, in minor units
+   */
+  amount_paid: number;
+  /**
+   * Amount refunded, in minor units
+   */
+  amount_refunded: number;
+  /**
+   * Whether line prices exclude or include tax, or null when the order carries no tax
+   */
+  tax_behavior: "exclusive" | "inclusive" | null;
+  /**
+   * The order's invoice, or null when the sale has none
+   */
+  invoice_id: string | null;
+  /**
+   * Receipt number, when a receipt was issued
+   */
+  receipt_number: string | null;
+  /**
+   * The subscription the order bills, when it does
+   */
+  subscription_id: string | null;
+  /**
+   * The checkout session the sale came from, when it did
+   */
+  checkout_session_id: string | null;
+  /**
+   * The payment link the sale came from, when it did
+   */
+  payment_link_id: string | null;
+  /**
+   * Campaign tags of the last tagged checkout link opened before paying, or null when there are none. A renewal carries the tags that won the subscription.
+   */
+  attribution: {
+    /**
+     * `utm_source` of the link, or null when it had none
+     */
+    utm_source: string | null;
+    /**
+     * `utm_medium` of the link, or null when it had none
+     */
+    utm_medium: string | null;
+    /**
+     * `utm_campaign` of the link, or null when it had none
+     */
+    utm_campaign: string | null;
+    /**
+     * The merchant's own `reference_id` from the link, not a RevKeen id, or null
+     */
+    reference_id: string | null;
+  } | null;
+  /**
+   * The order's lines, in order
+   */
+  lines: Array<OrderLine>;
+  /**
+   * Key-value metadata stored on the order
+   */
+  metadata: {
+    [key: string]: unknown;
+  };
+  /**
+   * When the order was created (ISO 8601)
+   */
+  created_at: string;
+  /**
+   * When the order was last updated (ISO 8601)
+   */
+  updated_at: string;
+  /**
+   * When the order was paid in full, or null
+   */
+  paid_at: string | null;
+  /**
+   * When the order was voided, or null
+   */
+  voided_at: string | null;
+};
+
+/**
+ * One line of an order.
+ */
+export type OrderLine = {
+  /**
+   * Unique identifier for the line
+   */
+  id: string;
+  /**
+   * Object type
+   */
+  object: "order_line";
+  /**
+   * What was sold, as it appears on the order
+   */
+  description: string;
+  /**
+   * Units sold
+   */
+  quantity: number;
+  /**
+   * Price of one unit in minor units. Negative only on a proration line.
+   */
+  unit_amount: number;
+  /**
+   * Discount on the line in minor units
+   */
+  discount: number;
+  /**
+   * Line amount after discount, before tax, in minor units
+   */
+  net: number;
+  /**
+   * Tax on the line in minor units
+   */
+  tax: number;
+  /**
+   * Line amount including tax in minor units
+   */
+  total: number;
+  /**
+   * Tax rate as a decimal string percentage ("20.0000"), or null when none was applied
+   */
+  tax_rate: string | null;
+  /**
+   * The product sold, when the line came from one
+   */
+  product_id: string | null;
+  /**
+   * The price sold, when the line came from one
+   */
+  price_id: string | null;
+  /**
+   * Whether the line is a proration of a subscription change
+   */
+  proration: boolean;
+  /**
+   * Start of the service period the line covers (subscriptions)
+   */
+  period_start: string | null;
+  /**
+   * End of the service period the line covers (subscriptions)
+   */
+  period_end: string | null;
 };
 
 /**
@@ -5899,6 +7081,27 @@ export type Payment = {
     | "voided"
     | "refunded"
     | "partially_refunded";
+  /**
+   * Campaign tags of the last tagged checkout link opened before paying, or null when there are none. A renewal carries the tags that won the subscription.
+   */
+  attribution?: {
+    /**
+     * `utm_source` of the link, or null when it had none
+     */
+    utm_source: string | null;
+    /**
+     * `utm_medium` of the link, or null when it had none
+     */
+    utm_medium: string | null;
+    /**
+     * `utm_campaign` of the link, or null when it had none
+     */
+    utm_campaign: string | null;
+    /**
+     * The merchant's own `reference_id` from the link, not a RevKeen id, or null
+     */
+    reference_id: string | null;
+  } | null;
   /**
    * Three-letter ISO currency code
    */
@@ -6098,9 +7301,13 @@ export type WebhookEndpoint = {
    */
   description: string | null;
   /**
-   * Event types this endpoint subscribes to
+   * Event types this endpoint subscribes to, under the names of its api_version
    */
   enabled_events: Array<string>;
+  /**
+   * The API version this endpoint was created on. Its event names follow it: from 2026-12-05 the order events are named fulfillment.created, fulfillment.paid, fulfillment.fulfilled and fulfillment.canceled, and from 2026-12-10 order.created, order.paid and order.refunded are the sale's events, which no endpoint on an earlier version receives. null means the endpoint was created before endpoints were pinned, and it keeps today's names.
+   */
+  api_version: string | null;
   /**
    * Whether the endpoint is currently receiving events
    */
@@ -6401,7 +7608,7 @@ export type CustomerMeterList = {
   object: "list";
   data: Array<CustomerMeter>;
   /**
-   * Customer-meter list responses are not paginated — every meter the merchant has is returned for the specified customer.
+   * Customer-meter list responses are not paginated — every meter is returned for the specified customer, except archived meters unless you ask for them.
    */
   has_more: false;
   url: string;
@@ -6420,7 +7627,7 @@ export type CustomerMeter = {
    */
   meter_event_name: string;
   /**
-   * How quantities are aggregated. Typical values: `sum`, `count`, `max`, `unique`.
+   * How the meter turns events into a quantity: `sum`, `count`, `count_unique`, `max` or `last`.
    */
   aggregation: string;
   /**
@@ -6428,15 +7635,15 @@ export type CustomerMeter = {
    */
   unit_name: string | null;
   /**
-   * Aggregate across all usage events for this (customer, meter) pair. The aggregation function applied matches the meter's `aggregation` field.
+   * The customer's usage on this meter, calculated with the meter's `aggregation`, over the time range asked for, or over all usage ever received when there is none.
    */
   total_quantity: number;
   /**
-   * Number of `usage_events` rows that contributed to the aggregate. Diagnostic — not the aggregate itself.
+   * Number of usage events that contributed to the aggregate. Diagnostic — not the aggregate itself.
    */
   event_count: number;
   /**
-   * Timestamp of the most recent usage event. Null if no events have been recorded.
+   * The latest `timestamp` among the usage events counted. Null if none were counted.
    */
   last_event_at: string | null;
 };
@@ -6543,12 +7750,13 @@ export type PaymentIntent = {
    */
   statement_descriptor_suffix?: string | null;
   /**
-   * Payment intent status. requires_payment_method: Needs payment method. requires_confirmation: Ready to confirm. requires_action: Requires customer action (3DS). processing: Being processed. succeeded: Payment complete. canceled: Canceled.
+   * Payment intent status. requires_payment_method: Needs payment method. requires_confirmation: Ready to confirm. requires_action: Requires customer action (3DS). requires_capture: Authorized and awaiting merchant capture. processing: Being processed. succeeded: Payment complete. canceled: Canceled.
    */
   status:
     | "requires_payment_method"
     | "requires_confirmation"
     | "requires_action"
+    | "requires_capture"
     | "processing"
     | "succeeded"
     | "canceled";
@@ -6633,7 +7841,7 @@ export type CreatePaymentIntentRequest = {
    */
   payment_method?: string;
   /**
-   * Capture method. Defaults to automatic. Only `automatic` is accepted for now: `manual` is refused with 400 `capture_method_unsupported`, because a payment intent is charged in full when it is confirmed.
+   * Capture method. Defaults to automatic. `manual` authorizes at confirmation and requires a separate capture.
    */
   capture_method?: "automatic" | "manual";
   /**
@@ -7062,6 +8270,22 @@ export type PaymentMethodList = {
 };
 
 /**
+ * Returned when a query parameter fails validation. `param` names the parameter to fix.
+ */
+export type PaymentMethodRetrieveValidationError = {
+  error: {
+    type: "invalid_request_error";
+    code: "parameter_invalid";
+    message: string;
+    request_id?: string;
+    /**
+     * The query parameter that was rejected.
+     */
+    param: "id";
+  };
+};
+
+/**
  * Parameters for updating a payment method's billing details or metadata.
  */
 export type UpdatePaymentMethodRequest = {
@@ -7213,75 +8437,6 @@ export type ResendWebhookResponse = {
    * Additional information
    */
   message?: string;
-};
-
-/**
- * The test event that was sent, including delivery status.
- */
-export type TestEventResponse = {
-  /**
-   * Whether the test event was created
-   */
-  success: boolean;
-  event?: Event & unknown;
-  /**
-   * Additional information
-   */
-  message?: string;
-};
-
-/**
- * Parameters for creating a test event to verify your webhook endpoint integration.
- */
-export type CreateTestEventRequest = {
-  /**
-   * The type of test event to create
-   */
-  type:
-    | "checkout.session.completed"
-    | "checkout.session.expired"
-    | "checkout.session.async_payment_succeeded"
-    | "checkout.session.async_payment_failed"
-    | "invoice.created"
-    | "invoice.finalized"
-    | "invoice.paid"
-    | "invoice.payment_failed"
-    | "invoice.voided"
-    | "invoice.marked_uncollectible"
-    | "invoice.upcoming"
-    | "invoice.sent"
-    | "payment.succeeded"
-    | "payment.failed"
-    | "payment.refunded"
-    | "payment.disputed"
-    | "payment_intent.created"
-    | "payment_intent.succeeded"
-    | "payment_intent.payment_failed"
-    | "payment_intent.canceled"
-    | "payment_intent.requires_action"
-    | "payment_method.attached"
-    | "payment_method.detached"
-    | "payment_method.updated"
-    | "subscription.created"
-    | "subscription.updated"
-    | "subscription.canceled"
-    | "subscription.paused"
-    | "subscription.resumed"
-    | "subscription.plan_changed"
-    | "subscription.trial_will_end"
-    | "subscription.renewed"
-    | "customer.created"
-    | "customer.updated"
-    | "customer.deleted"
-    | "refund.created"
-    | "refund.updated"
-    | "refund.failed"
-    | "dispute.created"
-    | "dispute.updated"
-    | "dispute.closed"
-    | "order.created"
-    | "order.paid"
-    | "order.canceled";
 };
 
 /**
@@ -7560,7 +8715,7 @@ export type TerminalPayment = {
    */
   type: "sale" | "refund" | "void";
   /**
-   * Payment lifecycle status. requested: command sent, awaiting card. in_progress: terminal processing. approved: payment succeeded. declined: issuer declined. cancelled: merchant cancelled. error: terminal error. timed_out: no response within 3 minutes.
+   * Payment lifecycle status. requested: command sent, awaiting card. in_progress: terminal processing. approved: payment succeeded. declined: issuer declined. canceled: the payment was canceled. RevKeen-Version 2026-12-04 and later return canceled; earlier versions return the same state as cancelled. error: terminal error. timed_out: no response within 3 minutes. unknown: a card was read but the outcome was not confirmed, so money may have moved. It is neither approved nor declined; check the terminal before taking payment again. standalone_approved / standalone_declined: an outcome reported by a terminal operating outside a RevKeen-initiated attempt.
    */
   status:
     | "requested"
@@ -7571,7 +8726,9 @@ export type TerminalPayment = {
     | "error"
     | "timed_out"
     | "standalone_approved"
-    | "standalone_declined";
+    | "standalone_declined"
+    | "unknown"
+    | "canceled";
   /**
    * Amount in minor units (e.g., pence for GBP, cents for USD)
    */
@@ -7616,6 +8773,10 @@ export type TerminalPayment = {
    * How the card was read: contactless (NFC tap), emv_chip (chip insert), magnetic_stripe (swipe), manual_entry (keyed), or fallback (chip-to-swipe)
    */
   entry_mode: string | null;
+  /**
+   * Card-present provider that processed this payment. softpay: Tap to Pay on a phone. null: the RevKeen Terminal and connector rails, and every payment made before Softpay existed.
+   */
+  provider: "softpay" | null;
   /**
    * Human-readable error message when status is error or timed_out
    */
@@ -7663,6 +8824,45 @@ export type CreateTerminalPaymentRequest = {
    * Custom reference for the payment. Auto-generated if not provided.
    */
   reference?: string;
+  /**
+   * The items sold, for a walk-in sale with no invoice_id. They are saved on the sale's transaction and printed on its receipt. Each line's amounts are whole minor units, and discount_amount_minor is required (0 for none). The lines' gross amounts must add up to amount_minor exactly, or the request is refused with 422 invalid_line_items before the terminal is asked to read a card. Not allowed together with invoice_id: an invoiced sale's lines are the invoice's.
+   */
+  line_items?: Array<TerminalPaymentLineItem>;
+};
+
+export type TerminalPaymentLineItem = {
+  /**
+   * What was sold, as printed on the receipt
+   */
+  description: string;
+  /**
+   * Units sold
+   */
+  quantity: number;
+  /**
+   * Price of one unit in minor units. Includes VAT when tax_behavior is inclusive.
+   */
+  unit_amount_minor: number;
+  /**
+   * Discount on the whole line in minor units. Required: send 0 for none.
+   */
+  discount_amount_minor: number;
+  /**
+   * VAT rate in percent, at most two decimals, e.g. 20. Omit or send 0 for no VAT.
+   */
+  tax_rate?: number;
+  /**
+   * Whether unit_amount_minor already includes VAT. Required when tax_rate is above 0.
+   */
+  tax_behavior?: "inclusive" | "exclusive";
+  /**
+   * The catalogue product sold, when there is one
+   */
+  product_id?: string;
+  /**
+   * The catalogue price used, when there is one
+   */
+  price_id?: string;
 };
 
 /**
@@ -7744,9 +8944,9 @@ export type TerminalDevice = {
    */
   terminal_ip: string | null;
   /**
-   * Operating system of the machine running the Terminal Connector application
+   * Platform the device runs on. macos, windows and linux are machines running the Terminal Connector application beside a card reader; android is the RevKeen Terminal app running on the card reader itself.
    */
-  platform: "macos" | "windows" | "linux" | null;
+  platform: "macos" | "windows" | "linux" | "android" | null;
   /**
    * Device connectivity status. online: connector connected and heartbeat within 5 minutes. offline: heartbeat stale or connector disconnected. pairing: connector registered but terminal not yet paired.
    */
@@ -7759,6 +8959,10 @@ export type TerminalDevice = {
    * Whether the connector can currently reach the PAX terminal on the local network
    */
   terminal_reachable: boolean | null;
+  /**
+   * Card-present provider behind this device. softpay: a phone taking payments with Tap to Pay. null: a RevKeen Terminal or a connector-paired reader.
+   */
+  provider: "softpay" | null;
   /**
    * Version of the Terminal Connector application
    */
@@ -7785,21 +8989,48 @@ export type TerminalDeviceResponse = {
 };
 
 /**
- * Result of a batch ingest operation showing how many events were accepted, skipped, duplicated, or rejected. duplicate means the event's idempotency_key has already been seen for this merchant.
+ * Result of a batch ingest operation showing how many events were accepted, skipped, duplicated, refused or rejected. duplicate means the event's idempotency_key has already been seen for this merchant with the same payload; conflict means it was seen with a different payload and nothing was written.
  */
 export type BatchIngestResult = {
   object: "usage_event_batch_result";
   summary: {
+    /**
+     * Events in the request
+     */
+    total: number;
     ingested: number;
-    duplicate: number;
+    /**
+     * Events whose idempotency_key was already used with the same payload
+     */
+    duplicates: number;
     skipped: number;
     failed: number;
+    /**
+     * Events refused because their idempotency_key was already used with a different payload
+     */
+    conflicts: number;
   };
   data: Array<{
     index: number;
-    status: "ingested" | "duplicate" | "skipped" | "failed";
+    status: "ingested" | "duplicate" | "skipped" | "failed" | "conflict";
     id?: string;
     reason?: string;
+    /**
+     * On a failed event only. true: a temporary fault at RevKeen; send the event again with the same idempotency_key. false: the event was refused, and sending it again unchanged will fail again.
+     */
+    retryable?: boolean;
+    /**
+     * idempotency_key_reused on a conflict. timestamp_in_future or timestamp_too_old when the event failed because its timestamp is more than 5 seconds ahead or more than 35 days old (48 hours for accounts still billed by event time). subscription_required when the customer has more than one active or trialing subscription on the meter and the event has no subscription_id: nothing was recorded, so send it again with subscription_id.
+     */
+    code?:
+      | "idempotency_key_reused"
+      | "timestamp_in_future"
+      | "timestamp_too_old"
+      | "subscription_required";
+    /**
+     * On a conflict, the usage event that already owns the idempotency_key
+     */
+    existing_event_id?: string | null;
   }>;
 };
 
@@ -7813,6 +9044,21 @@ export type UsageEventError = {
         message: string;
         type: string;
       };
+};
+
+/**
+ * Returned for a single event whose idempotency_key was already used with a different payload. Nothing was written.
+ */
+export type UsageIdempotencyConflictError = {
+  error: {
+    code: "idempotency_key_reused";
+    message: string;
+    type: string;
+    /**
+     * The usage event that already owns the idempotency_key
+     */
+    existing_event_id: string | null;
+  };
 };
 
 /**
@@ -7837,7 +9083,7 @@ export type UsageEvent = {
    */
   external_customer_id?: string;
   /**
-   * Subscription ID to attribute usage to. Usage is assumed to share the subscription currency; RevKeen does not perform FX conversion in metering.
+   * Subscription ID to attribute usage to. Required when the customer has more than one active or trialing subscription on the meter. Usage is assumed to share the subscription currency; RevKeen does not perform FX conversion in metering.
    */
   subscription_id?: string;
   /**
@@ -7849,7 +9095,7 @@ export type UsageEvent = {
    */
   quantity?: number;
   /**
-   * ISO 8601 timestamp (default: now)
+   * ISO 8601 time the usage occurred (default: now). On accounts billed by receipt time, the billing period is decided by when RevKeen receives the event and this timestamp is for display only, so late usage is billed on the next invoice. On accounts still billed by event time, this timestamp decides the billing period. Refused if more than 5 seconds in the future or more than 35 days in the past (48 hours for accounts still billed by event time).
    */
   timestamp?: string;
   /**
@@ -7889,6 +9135,8 @@ export type DryRunResult = {
     status: "would_ingest" | "would_skip" | "would_fail";
     validationDetails: DryRunResultDataInnerValidationDetails;
     reason?: string;
+    code?: "idempotency_key_reused" | "subscription_required";
+    existingEventId?: string;
   }>;
 };
 
@@ -7979,6 +9227,27 @@ export type UsageEventRecord = {
 };
 
 /**
+ * Returned when a query parameter fails validation. `param` names the parameter to fix.
+ */
+export type UsageEventListValidationError = {
+  error: {
+    type: "invalid_request_error";
+    code: "parameter_invalid";
+    message: string;
+    request_id?: string;
+    /**
+     * The query parameter that was rejected.
+     */
+    param:
+      | "meter_id"
+      | "customer_id"
+      | "subscription_id"
+      | "start_time"
+      | "end_time";
+  };
+};
+
+/**
  * Aggregated usage totals grouped by meter and time period.
  */
 export type UsageAggregateResponse = {
@@ -8013,26 +9282,6 @@ export type UsageBalanceResponse = {
    * Total estimated charge across all meters
    */
   total_estimated_amount_minor: number;
-  /**
-   * Total cost across all meters (null if no cost data)
-   */
-  total_cost_minor: number | null;
-  /**
-   * Payment-processing cost from transaction_costs for matching paid transactions. Null when no matching settled/paid cost evidence is available.
-   */
-  total_payment_processing_cost_minor: number | null;
-  /**
-   * RevKeen/platform fee from transaction_costs for matching paid transactions. Null when no matching settled/paid cost evidence is available.
-   */
-  total_platform_fee_minor: number | null;
-  /**
-   * Total estimated charge minus AI provider COGS, payment-processing cost, and platform fee. Null until all cost inputs are available.
-   */
-  true_net_margin_minor: number | null;
-  /**
-   * true_net_margin_minor as a percentage of total_estimated_amount_minor. Null until true-net margin is available.
-   */
-  true_net_margin_percent: number | null;
   /**
    * Currency code
    */
@@ -8108,14 +9357,6 @@ export type UsageBalanceMeter = {
    */
   estimated_amount_minor: number;
   /**
-   * Sum of event cost annotations (null if no cost data)
-   */
-  total_cost_minor: number | null;
-  /**
-   * Estimated margin: revenue - cost (null if no cost data)
-   */
-  margin_minor: number | null;
-  /**
    * Currency code
    */
   currency: string;
@@ -8136,6 +9377,80 @@ export type UsageBalanceMeter = {
 export type UsageBalanceGet400ResponseError = {
   message: string;
   type: string;
+};
+
+/**
+ * Projected cost, fees and net margin across all meters for the current billing period. Dashboard-only.
+ */
+export type UsageEconomicsResponse = {
+  object: "usage_economics";
+  meters: Array<UsageEconomicsMeter>;
+  /**
+   * Total estimated charge across all meters
+   */
+  total_estimated_amount_minor: number;
+  /**
+   * Total event cost across all meters. Null when no cost data exists.
+   */
+  total_cost_minor: number | null;
+  /**
+   * Payment-processing cost from transaction_costs for matching paid transactions. Null when no matching settled/paid cost evidence is available.
+   */
+  total_payment_processing_cost_minor: number | null;
+  /**
+   * RevKeen/platform fee from transaction_costs for matching paid transactions. Null when no matching settled/paid cost evidence is available.
+   */
+  total_platform_fee_minor: number | null;
+  /**
+   * Total estimated charge minus AI provider COGS, payment-processing cost, and platform fee. Projected: the period has not settled. Null until all cost inputs are available.
+   */
+  projected_net_margin_minor: number | null;
+  /**
+   * projected_net_margin_minor as a percentage of total_estimated_amount_minor. Null until projected net margin is available.
+   */
+  projected_net_margin_percent: number | null;
+  /**
+   * Currency code
+   */
+  currency: string;
+};
+
+/**
+ * Projected cost and margin for one meter in the current billing period.
+ */
+export type UsageEconomicsMeter = {
+  /**
+   * Meter ID
+   */
+  meter_id: string;
+  /**
+   * Meter display name
+   */
+  meter_name: string;
+  /**
+   * Estimated charge for overage in minor units
+   */
+  estimated_amount_minor: number;
+  /**
+   * Sum of event cost annotations. Null when no cost data exists.
+   */
+  total_cost_minor: number | null;
+  /**
+   * Estimated charge minus event cost. Null when no cost data exists.
+   */
+  projected_margin_minor: number | null;
+  /**
+   * Currency code
+   */
+  currency: string;
+  /**
+   * Current billing period start (ISO 8601)
+   */
+  period_start: string;
+  /**
+   * Current billing period end (ISO 8601)
+   */
+  period_end: string;
 };
 
 export type EntitlementListResponse = {
@@ -8507,7 +9822,7 @@ export type CreateImportRequest = {
     [key: string]: unknown;
   };
   /**
-   * Behavior when a duplicate record is found. skip: ignore the row. update: merge new data. error: fail the row.
+   * Behavior when a duplicate record is found. Only skip is currently supported: update and error are rejected with HTTP 400 rather than silently ignored.
    */
   on_duplicate?: "skip" | "update" | "error";
 };
@@ -8555,13 +9870,17 @@ export type DdMandateRequestActiveItem = DdMandateRequestLifecycleItem &
     opened_at: string | null;
   } | null);
 
+/**
+ * RevKeen-Version 2026-12-04 and later report canceled; earlier versions report cancelled.
+ */
 export type DdMandateRequestLifecycleStatus =
   | "draft"
   | "pending_signature"
   | "consumed"
   | "expired"
   | "cancelled"
-  | "failed";
+  | "failed"
+  | "canceled";
 
 export type DdMandatePdfReference = {
   id: string;
@@ -8648,19 +9967,6 @@ export type MandateRequestLookupResponse = {
   };
 };
 
-export type DdMandateRequestConsumeResponse = {
-  data: {
-    id: string;
-    customer_id: string;
-    invoice_id: string | null;
-    mandate_id: string | null;
-    consumed_at: string | null;
-    status: string;
-    idempotent?: boolean;
-    pdf_documents?: Array<DdMandatePdfReference>;
-  };
-};
-
 export type DdMandateRequestCancelResponse = {
   data: {
     id: string;
@@ -8673,60 +9979,6 @@ export type DdMandateRequestCancelResponse = {
     reason?: string | null;
     idempotent?: boolean;
   };
-};
-
-export type DdCaptureSessionResponse = {
-  data: DdCaptureSession;
-};
-
-export type DdCaptureSession = {
-  id: string;
-  /**
-   * Plaintext capture-session token. Only present in the response that issues it (create / token re-issue); never returned on subsequent reads.
-   */
-  session_token?: string;
-  merchant_id: string;
-  customer_id: string | null;
-  checkout_session_id: string | null;
-  mandate_request_id: string | null;
-  source: string;
-  status: string;
-  account_holder_name: string | null;
-  /**
-   * Last 2 digits of the sort code — never the full value
-   */
-  sort_code_last2: string | null;
-  /**
-   * Last 4 digits of the account number
-   */
-  account_number_last4: string | null;
-  bank_name: string | null;
-  /**
-   * Advance-notice date (YYYY-MM-DD)
-   */
-  notice_date: string | null;
-  /**
-   * Bacs submission date (YYYY-MM-DD)
-   */
-  submission_date: string | null;
-  /**
-   * Collection date (YYYY-MM-DD)
-   */
-  collection_date: string | null;
-  /**
-   * Settlement date (YYYY-MM-DD)
-   */
-  settlement_date: string | null;
-  notice_days: number | null;
-  /**
-   * Mandate created from this capture session, once completed
-   */
-  mandate_id: string | null;
-  expires_at: string | null;
-  completed_at: string | null;
-  abandoned_at: string | null;
-  created_at: string | null;
-  updated_at: string | null;
 };
 
 /**
@@ -8841,7 +10093,7 @@ export type Mandate = {
    */
   customer_id: string;
   /**
-   * Mandate status
+   * Mandate status. A canceled mandate is reported as canceled on RevKeen-Version 2026-12-04 and later, and as cancelled before.
    */
   status: string;
   /**
@@ -9172,131 +10424,6 @@ export type InvoicesUpdateRequestSubscriptionTerms = {
     | "defer_first_cycle_to_start_date";
 } | null;
 
-export type InvoicesMarginEstimate200ResponseData = {
-  invoice_id: string;
-  amount_minor: number;
-  currency: string;
-  estimates: Array<{
-    rail: "card" | "direct_debit" | "pay_by_bank" | "in_store";
-    card_scheme: string | null;
-    gross_minor: number;
-    estimated_fee_minor: number;
-    net_after_fees_minor: number;
-    fee_breakdown: InvoicesMarginEstimate200ResponseDataEstimatesInnerFeeBreakdown;
-    pricing_source: "matrix";
-    matrix_version: string;
-  }>;
-};
-
-export type InvoicesMarginEstimate200ResponseDataEstimatesInnerFeeBreakdown = {
-  percentage_fee_minor: number;
-  fixed_fee_minor: number;
-  minimum_fee_adjustment_minor: number;
-};
-
-export type CartApiKeysStatus200ResponseData = {
-  publishable: {
-    kind: "publishable" | "secret";
-    present: boolean;
-    active: boolean;
-    id: string | null;
-    scopes: Array<string>;
-    created_at: string | null;
-    last_used_at: string | null;
-    revoked_at: string | null;
-  };
-  secret: {
-    kind: "publishable" | "secret";
-    present: boolean;
-    active: boolean;
-    id: string | null;
-    scopes: Array<string>;
-    created_at: string | null;
-    last_used_at: string | null;
-    revoked_at: string | null;
-  };
-  ready: boolean;
-  created?: Array<"publishable" | "secret">;
-  publishable_api_key?: string;
-  secret_api_key?: string;
-};
-
-export type CartApiKeysRotate200ResponseData = {
-  api_key: string;
-  id: string;
-  key_kind: "publishable" | "secret";
-  rolled_from: string | null;
-  old_key_expires_at: string | null;
-  grace_hours: number;
-};
-
-export type CustomersPaymentRailsGet200ResponseData = {
-  customer_id: string;
-  invoice_id?: string | null;
-  rails: Array<{
-    rail: "card" | "direct_debit" | "pay_by_bank" | "in_store";
-    available: boolean;
-    reason_if_not: string | null;
-    last_used_at: string | null;
-    mandate_id?: string;
-    mandate_ref?: string | null;
-  }>;
-};
-
-export type CustomersPreferredRailsGet200ResponseData = {
-  customer_id: string;
-  invoice_id: string | null;
-  amount_minor: number | null;
-  currency: string | null;
-  preferred_rails: Array<{
-    rail: "card" | "direct_debit" | "pay_by_bank" | "in_store";
-    available: boolean;
-    reason_if_not: string | null;
-    last_used_at: string | null;
-    mandate_id?: string;
-    mandate_ref?: string | null;
-    rank: number;
-    score: number;
-    reason: string;
-    reasons: Array<string>;
-    estimated_fee_minor?: number;
-    net_after_fees_minor?: number;
-    mandate?: CustomersPreferredRailsGet200ResponseDataPreferredRailsInnerMandate;
-  }>;
-};
-
-export type CustomersPreferredRailsGet200ResponseDataPreferredRailsInnerMandate =
-  {
-    id: string;
-    status:
-      | "PENDING_LODGEMENT"
-      | "ACTIVE"
-      | "SUSPENDED"
-      | "CANCELLED"
-      | "FAILED";
-    created_at: string;
-    bureau_suspend_confirmed?: boolean | null;
-  };
-
-export type AnalyticsRevenueTimeSeries200ResponseDataPointsInner = {
-  /**
-   * Bucket date (ISO 8601)
-   */
-  date: string;
-  /**
-   * Revenue for the bucket in minor units
-   */
-  revenue: number;
-  /**
-   * Number of invoices in the bucket
-   */
-  invoice_count: number;
-  /**
-   * Average invoice value in the bucket
-   */
-  avg_invoice_value: number;
-};
-
 export type PaymentLinksList200ResponseDataInner = {
   id: string;
   merchant_id: string;
@@ -9422,9 +10549,13 @@ export type WebhookEndpointsList200ResponseDataInner = {
    */
   description: string | null;
   /**
-   * Event types this endpoint subscribes to
+   * Event types this endpoint subscribes to, under the names of its api_version
    */
   enabled_events: Array<string>;
+  /**
+   * The API version this endpoint was created on. Its event names follow it: from 2026-12-05 the order events are named fulfillment.created, fulfillment.paid, fulfillment.fulfilled and fulfillment.canceled, and from 2026-12-10 order.created, order.paid and order.refunded are the sale's events, which no endpoint on an earlier version receives. null means the endpoint was created before endpoints were pinned, and it keeps today's names.
+   */
+  api_version: string | null;
   /**
    * Whether the endpoint is currently receiving events
    */
@@ -9919,71 +11050,6 @@ export type InvoicesGetPdfResponses = {
 export type InvoicesGetPdfResponse =
   InvoicesGetPdfResponses[keyof InvoicesGetPdfResponses];
 
-export type InvoicesMarginEstimateData = {
-  /**
-   * Margin estimate inputs
-   */
-  body: {
-    /**
-     * Optional amount in minor units. Defaults to the invoice total.
-     */
-    amount_minor?: number;
-    /**
-     * Rails to estimate. Defaults to invoice allowed_methods or all rails.
-     */
-    rails?: Array<"card" | "direct_debit" | "pay_by_bank" | "in_store">;
-    /**
-     * Single card scheme to estimate for card rail, e.g. visa or mastercard.
-     */
-    card_scheme?: string;
-    /**
-     * Card schemes to estimate for card rail.
-     */
-    card_schemes?: Array<string>;
-  };
-  headers?: {
-    /**
-     * Stable caller-owned key for this logical mutation. Reuse only with an identical request.
-     */
-    "Idempotency-Key"?: string;
-  };
-  path: {
-    /**
-     * Invoice ID.
-     */
-    id: string;
-  };
-  query?: never;
-  url: "/invoices/{id}/margin-estimate";
-};
-
-export type InvoicesMarginEstimateErrors = {
-  /**
-   * Unauthorized - Invalid or missing API key
-   */
-  401: unknown;
-  /**
-   * Invoice not found
-   */
-  404: unknown;
-  /**
-   * Too Many Requests - Rate limit exceeded
-   */
-  429: unknown;
-};
-
-export type InvoicesMarginEstimateResponses = {
-  /**
-   * Margin estimates by rail
-   */
-  200: {
-    data: InvoicesMarginEstimate200ResponseData;
-  };
-};
-
-export type InvoicesMarginEstimateResponse =
-  InvoicesMarginEstimateResponses[keyof InvoicesMarginEstimateResponses];
-
 export type InvoicesFinalizeData = {
   /**
    * Finalization options
@@ -10195,9 +11261,9 @@ export type InvoicesPayErrors = {
    */
   401: AuthenticationError;
   /**
-   * Insufficient scope (`invoices:write`; for collect, an API key also needs `mandates:write`), or the authorization policy denied `invoice:mark_paid` (record) or `direct_debit:submit_collection` (collect) for the caller
+   * Insufficient scope (`invoices:write`; for collect, an API key also needs `mandates:write`), or the authorization policy denied `invoice:mark_paid` (record; always for an API key) or `direct_debit:submit_collection` (collect) for the caller, or a record was made without a second factor proven on the session in the last 15 minutes
    */
-  403: MerchantActionForbiddenError;
+  403: ForbiddenError;
   /**
    * Not Found - Resource does not exist
    */
@@ -10221,7 +11287,7 @@ export type InvoicesPayErrors = {
   /**
    * A required audit record could not be written; the payment was not recorded and no collection was scheduled. Retry later with a new Idempotency-Key.
    */
-  503: AuthorizationAuditUnavailableError;
+  503: ServiceUnavailableError;
 };
 
 export type InvoicesPayError = InvoicesPayErrors[keyof InvoicesPayErrors];
@@ -10319,6 +11385,13 @@ export type ProductsCreateErrors = {
     error: string;
   };
   /**
+   * Wallet top-up products are not enabled for this merchant
+   */
+  403: {
+    error: string;
+    code?: string;
+  };
+  /**
    * Too Many Requests - Rate limit exceeded
    */
   429: unknown;
@@ -10409,6 +11482,13 @@ export type ProductsUpdateErrors = {
     error: string;
   };
   /**
+   * Wallet top-up products are not enabled for this merchant
+   */
+  403: {
+    error: string;
+    code?: string;
+  };
+  /**
    * Product not found
    */
   404: {
@@ -10436,7 +11516,16 @@ export type ProductsUpdateResponse =
 export type ProductCollectionsListData = {
   body?: never;
   path?: never;
-  query?: never;
+  query?: {
+    /**
+     * Maximum collections to return (1-100)
+     */
+    limit?: number;
+    /**
+     * Collections to skip
+     */
+    offset?: number | null;
+  };
   url: "/product-collections";
 };
 
@@ -10448,7 +11537,7 @@ export type ProductCollectionsListErrors = {
   /**
    * Forbidden
    */
-  403: ProductCollectionError;
+  403: ForbiddenError;
   /**
    * Too Many Requests - Rate limit exceeded
    */
@@ -10489,7 +11578,7 @@ export type ProductCollectionsCreateErrors = {
   /**
    * Forbidden
    */
-  403: ProductCollectionError;
+  403: ForbiddenError;
   /**
    * URL handle already used
    */
@@ -10540,7 +11629,7 @@ export type ProductCollectionsDeleteErrors = {
   /**
    * Forbidden
    */
-  403: ProductCollectionError;
+  403: ForbiddenError;
   /**
    * Not found
    */
@@ -10584,7 +11673,7 @@ export type ProductCollectionsGetErrors = {
   /**
    * Forbidden
    */
-  403: ProductCollectionError;
+  403: ForbiddenError;
   /**
    * Not found
    */
@@ -10631,7 +11720,7 @@ export type ProductCollectionsUpdateErrors = {
   /**
    * Forbidden
    */
-  403: ProductCollectionError;
+  403: ForbiddenError;
   /**
    * Not found
    */
@@ -10976,10 +12065,10 @@ export type CartSessionsRemoveLineItemData = {
     /**
      * Cart line item id (the `id` field returned on `cart_session.line_items[]`).
      */
-    lineId: string;
+    line_id: string;
   };
   query?: never;
-  url: "/cart-sessions/{id}/line-items/{lineId}";
+  url: "/cart-sessions/{id}/line-items/{line_id}";
 };
 
 export type CartSessionsRemoveLineItemErrors = {
@@ -11029,10 +12118,10 @@ export type CartSessionsUpdateLineItemData = {
     /**
      * Cart line item id (the `id` field returned on `cart_session.line_items[]`).
      */
-    lineId: string;
+    line_id: string;
   };
   query?: never;
-  url: "/cart-sessions/{id}/line-items/{lineId}";
+  url: "/cart-sessions/{id}/line-items/{line_id}";
 };
 
 export type CartSessionsUpdateLineItemErrors = {
@@ -11285,138 +12374,6 @@ export type CartSessionsConvertResponses = {
 export type CartSessionsConvertResponse =
   CartSessionsConvertResponses[keyof CartSessionsConvertResponses];
 
-export type CartApiKeysStatusData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/cart-api-keys/status";
-};
-
-export type CartApiKeysStatusErrors = {
-  /**
-   * Unauthorized
-   */
-  401: AuthenticationError;
-  /**
-   * Forbidden
-   */
-  403: ForbiddenError;
-  /**
-   * Too Many Requests - Rate limit exceeded
-   */
-  429: unknown;
-};
-
-export type CartApiKeysStatusError =
-  CartApiKeysStatusErrors[keyof CartApiKeysStatusErrors];
-
-export type CartApiKeysStatusResponses = {
-  /**
-   * Cart key status
-   */
-  200: {
-    success: boolean;
-    data: CartApiKeysStatus200ResponseData;
-  };
-};
-
-export type CartApiKeysStatusResponse =
-  CartApiKeysStatusResponses[keyof CartApiKeysStatusResponses];
-
-export type CartApiKeysEnsureData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: "/cart-api-keys/ensure";
-};
-
-export type CartApiKeysEnsureErrors = {
-  /**
-   * Unauthorized
-   */
-  401: AuthenticationError;
-  /**
-   * Forbidden. Either the API's standard authorization error, or the merchant authorization seam's denial.
-   */
-  403: MerchantActionForbiddenError;
-  /**
-   * Too Many Requests - Rate limit exceeded
-   */
-  429: unknown;
-  /**
-   * A required audit row (the authorization decision, or the key lifecycle row written before the mint) could not be written, so no key was created.
-   */
-  503: AuthorizationAuditUnavailableError;
-};
-
-export type CartApiKeysEnsureError =
-  CartApiKeysEnsureErrors[keyof CartApiKeysEnsureErrors];
-
-export type CartApiKeysEnsureResponses = {
-  /**
-   * Cart keys are present or were created
-   */
-  200: {
-    success: boolean;
-    data: CartApiKeysStatus200ResponseData;
-  };
-};
-
-export type CartApiKeysEnsureResponse =
-  CartApiKeysEnsureResponses[keyof CartApiKeysEnsureResponses];
-
-export type CartApiKeysRotateData = {
-  body?: {
-    grace_hours?: number;
-  };
-  path: {
-    kind: "publishable" | "secret";
-  };
-  query?: never;
-  url: "/cart-api-keys/{kind}/rotate";
-};
-
-export type CartApiKeysRotateErrors = {
-  /**
-   * Bad request
-   */
-  400: {
-    error: string;
-  };
-  /**
-   * Unauthorized
-   */
-  401: AuthenticationError;
-  /**
-   * Forbidden. Either the API's standard authorization error, or the merchant authorization seam's denial.
-   */
-  403: MerchantActionForbiddenError;
-  /**
-   * Too Many Requests - Rate limit exceeded
-   */
-  429: unknown;
-  /**
-   * A required audit row (the authorization decision, or the key lifecycle row written before the mint) could not be written, so the key was not rotated.
-   */
-  503: AuthorizationAuditUnavailableError;
-};
-
-export type CartApiKeysRotateError =
-  CartApiKeysRotateErrors[keyof CartApiKeysRotateErrors];
-
-export type CartApiKeysRotateResponses = {
-  /**
-   * Cart key rotated
-   */
-  200: {
-    success: boolean;
-    data: CartApiKeysRotate200ResponseData;
-  };
-};
-
-export type CartApiKeysRotateResponse =
-  CartApiKeysRotateResponses[keyof CartApiKeysRotateResponses];
-
 export type StorefrontProductsListData = {
   body?: never;
   path?: never;
@@ -11489,10 +12446,10 @@ export type StorefrontProductsGetData = {
     /**
      * Product UUID, URL handle (slug), or merchant product reference.
      */
-    productId: string;
+    product_id: string;
   };
   query?: never;
-  url: "/storefront/products/{productId}";
+  url: "/storefront/products/{product_id}";
 };
 
 export type StorefrontProductsGetErrors = {
@@ -11542,7 +12499,7 @@ export type StorefrontOriginsListErrors = {
   /**
    * Forbidden
    */
-  403: MerchantActionForbiddenError;
+  403: ForbiddenError;
   /**
    * Too Many Requests - Rate limit exceeded
    */
@@ -11581,7 +12538,7 @@ export type StorefrontOriginsCreateErrors = {
   /**
    * Forbidden
    */
-  403: MerchantActionForbiddenError;
+  403: ForbiddenError;
   /**
    * Origin already registered
    */
@@ -11611,10 +12568,10 @@ export type StorefrontOriginsDeleteData = {
     /**
      * Storefront origin id.
      */
-    originId: string;
+    origin_id: string;
   };
   query?: never;
-  url: "/storefront/origins/{originId}";
+  url: "/storefront/origins/{origin_id}";
 };
 
 export type StorefrontOriginsDeleteErrors = {
@@ -11625,7 +12582,7 @@ export type StorefrontOriginsDeleteErrors = {
   /**
    * Forbidden
    */
-  403: MerchantActionForbiddenError;
+  403: ForbiddenError;
   /**
    * Origin not found
    */
@@ -11684,6 +12641,40 @@ export type StorefrontStatusGetResponses = {
 export type StorefrontStatusGetResponse =
   StorefrontStatusGetResponses[keyof StorefrontStatusGetResponses];
 
+export type ConnectionGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/connection";
+};
+
+export type ConnectionGetErrors = {
+  /**
+   * Unauthorized - Invalid or missing API key
+   */
+  401: AuthenticationError;
+  /**
+   * Forbidden - Insufficient permissions
+   */
+  403: ForbiddenError;
+  /**
+   * Too Many Requests - Rate limit exceeded
+   */
+  429: unknown;
+};
+
+export type ConnectionGetError = ConnectionGetErrors[keyof ConnectionGetErrors];
+
+export type ConnectionGetResponses = {
+  /**
+   * The current connection
+   */
+  200: ConnectionResponse;
+};
+
+export type ConnectionGetResponse =
+  ConnectionGetResponses[keyof ConnectionGetResponses];
+
 export type CustomerStateGetData = {
   body?: never;
   path: {
@@ -11702,6 +12693,10 @@ export type CustomerStateGetErrors = {
    */
   401: unknown;
   /**
+   * Forbidden - Insufficient permissions
+   */
+  403: ForbiddenError;
+  /**
    * Customer not found
    */
   404: unknown;
@@ -11710,6 +12705,9 @@ export type CustomerStateGetErrors = {
    */
   429: unknown;
 };
+
+export type CustomerStateGetError =
+  CustomerStateGetErrors[keyof CustomerStateGetErrors];
 
 export type CustomerStateGetResponses = {
   /**
@@ -11777,7 +12775,7 @@ export type CustomersCreateData = {
     /**
      * Your system's identifier for this customer. Unique per merchant and source: no two customers whose external id you set through the API can share one, but a customer synced from an integration can carry the same value. Use it as external_customer_id when ingesting usage events.
      */
-    externalId?: string;
+    external_id?: string;
     /**
      * Customer's full name
      */
@@ -11789,15 +12787,15 @@ export type CustomersCreateData = {
     /**
      * Customer's company name
      */
-    companyName?: string;
+    company_name?: string;
     /**
      * Billing address line 1
      */
-    addressLine1?: string;
+    address_line1?: string;
     /**
      * Billing address line 2
      */
-    addressLine2?: string;
+    address_line2?: string;
     /**
      * Billing address city
      */
@@ -11809,7 +12807,7 @@ export type CustomersCreateData = {
     /**
      * Billing address postal code
      */
-    postalCode?: string;
+    postal_code?: string;
     /**
      * Billing address country code
      */
@@ -11823,7 +12821,7 @@ export type CustomersCreateData = {
     /**
      * Merchant-defined custom fields displayed as columns in the dashboard
      */
-    customFields?: {
+    custom_fields?: {
       [key: string]: unknown;
     };
   };
@@ -11840,9 +12838,9 @@ export type CustomersCreateData = {
 
 export type CustomersCreateErrors = {
   /**
-   * Validation error
+   * Validation error. `param` names the body field to fix; an unknown field is rejected.
    */
-  400: unknown;
+  400: BodyValidationError;
   /**
    * Unauthorized
    */
@@ -11916,7 +12914,7 @@ export type CustomersUpdateData = {
     /**
      * Your system's identifier for this customer. Unique per merchant and source: no two customers whose external id you set through the API can share one, but a customer synced from an integration can carry the same value. Cannot be changed on a customer that is linked to an integration.
      */
-    externalId?: string;
+    external_id?: string;
     /**
      * Updated full name
      */
@@ -11928,15 +12926,15 @@ export type CustomersUpdateData = {
     /**
      * Updated company name
      */
-    companyName?: string;
+    company_name?: string;
     /**
      * Updated billing address line 1
      */
-    addressLine1?: string;
+    address_line1?: string;
     /**
      * Updated billing address line 2
      */
-    addressLine2?: string;
+    address_line2?: string;
     /**
      * Updated billing address city
      */
@@ -11948,7 +12946,7 @@ export type CustomersUpdateData = {
     /**
      * Updated billing address postal code
      */
-    postalCode?: string;
+    postal_code?: string;
     /**
      * Updated billing address country code
      */
@@ -11962,7 +12960,7 @@ export type CustomersUpdateData = {
     /**
      * Merchant-defined custom fields displayed as columns in the dashboard
      */
-    customFields?: {
+    custom_fields?: {
       [key: string]: unknown;
     };
   };
@@ -11984,9 +12982,9 @@ export type CustomersUpdateData = {
 
 export type CustomersUpdateErrors = {
   /**
-   * Validation error, including a change of external_id on a customer that is linked to an integration
+   * Validation error, including a change of external_id on a customer that is linked to an integration. `param` names the body field to fix; an unknown field is rejected.
    */
-  400: unknown;
+  400: BodyValidationError;
   /**
    * Unauthorized
    */
@@ -12017,110 +13015,6 @@ export type CustomersUpdateResponses = {
 
 export type CustomersUpdateResponse =
   CustomersUpdateResponses[keyof CustomersUpdateResponses];
-
-export type CustomersPaymentRailsGetData = {
-  body?: never;
-  path: {
-    /**
-     * Customer UUID
-     */
-    id: string;
-  };
-  query?: {
-    /**
-     * Optional invoice context used to apply invoice-level rail restrictions.
-     */
-    invoice_id?: string;
-  };
-  url: "/customers/{id}/payment-rails";
-};
-
-export type CustomersPaymentRailsGetErrors = {
-  /**
-   * Invalid invoice context
-   */
-  400: unknown;
-  /**
-   * Unauthorized
-   */
-  401: unknown;
-  /**
-   * Customer or invoice not found
-   */
-  404: unknown;
-  /**
-   * Too Many Requests - Rate limit exceeded
-   */
-  429: unknown;
-};
-
-export type CustomersPaymentRailsGetResponses = {
-  /**
-   * Payment rail availability
-   */
-  200: {
-    data: CustomersPaymentRailsGet200ResponseData;
-  };
-};
-
-export type CustomersPaymentRailsGetResponse =
-  CustomersPaymentRailsGetResponses[keyof CustomersPaymentRailsGetResponses];
-
-export type CustomersPreferredRailsGetData = {
-  body?: never;
-  path: {
-    /**
-     * Customer UUID
-     */
-    id: string;
-  };
-  query?: {
-    /**
-     * Optional invoice context used to apply invoice-level rail restrictions and amount.
-     */
-    invoice_id?: string;
-    /**
-     * Optional amount in minor units. Use amount_minor for the explicit alias.
-     */
-    amount?: number | null;
-    /**
-     * Optional amount in minor units. Overrides invoice total for margin-aware ranking.
-     */
-    amount_minor?: number | null;
-  };
-  url: "/customers/{id}/preferred-rails";
-};
-
-export type CustomersPreferredRailsGetErrors = {
-  /**
-   * Invalid invoice context
-   */
-  400: unknown;
-  /**
-   * Unauthorized
-   */
-  401: unknown;
-  /**
-   * Customer or invoice not found
-   */
-  404: unknown;
-  /**
-   * Too Many Requests - Rate limit exceeded
-   */
-  429: unknown;
-};
-
-export type CustomersPreferredRailsGetResponses = {
-  /**
-   * Preferred rails
-   */
-  200: {
-    data: CustomersPreferredRailsGet200ResponseData;
-  };
-};
-
-export type CustomersPreferredRailsGetResponse =
-  CustomersPreferredRailsGetResponses[keyof CustomersPreferredRailsGetResponses];
 
 export type CustomersPaymentMethodsListData = {
   body?: never;
@@ -12221,9 +13115,7 @@ export type SubscriptionsListResponse =
 export type SubscriptionsCreateData = {
   body?: {
     customerId: string;
-    businessId?: string;
     productId?: string;
-    planId?: string;
     priceId?: string;
     paymentMethodId?: string;
     startDate?: string;
@@ -12233,14 +13125,11 @@ export type SubscriptionsCreateData = {
     currency?: string;
     quantity?: number;
     trialEnd?: string;
-    billingAnchorDay?: number;
-    pauseAtPeriodEnd?: boolean;
-    cancelAtPeriodEnd?: boolean;
+    /**
+     * Days of free trial, counted from the start of the first period. Overrides the price's own `trial_period_days`; `0` starts the subscription without the price's trial. Cannot be combined with `trialEnd`.
+     */
+    trial_period_days?: number;
     billingStartsOn?: string;
-    billingEndStrategy?: "indefinite" | "on_date" | "after_cycles";
-    billingEndsOn?: string;
-    billingMaxCycles?: number;
-    prorationMode?: "immediate" | "next_invoice" | "none";
     metadata?: {
       [key: string]: unknown;
     };
@@ -12389,7 +13278,7 @@ export type SubscriptionsChangePlanData = {
   body?: {
     newPlanId: string;
     /**
-     * How the price difference is billed. `next_invoice` (and `invoice_immediately`, accepted for compatibility and applied the same way) adds it to the next renewal invoice as a line; a downgrade credit is carried there, never refunded, and a credit larger than the renewal carries to the following one. `none` changes without proration.
+     * How the price difference is billed. `next_invoice` (and `invoice_immediately`, accepted for compatibility and applied the same way on versions up to `2026-05-01`) adds it to the next renewal invoice as a line; a downgrade credit is carried there, never refunded, and a credit larger than the renewal carries to the following one. `none` changes without proration. On `RevKeen-Version` `2026-11-02` or later, `invoice_immediately` means 'charge the card now', which is a dashboard action and not available through the API: a card subscription gets `403 charge_now_requires_interactive_session` and any other gets `400 charge_now_card_only`.
      */
     prorationBehavior?: "invoice_immediately" | "next_invoice" | "none";
     effectiveDate?: string;
@@ -12421,9 +13310,9 @@ export type SubscriptionsChangePlanErrors = {
    */
   401: AuthenticationError;
   /**
-   * Insufficient scope (`subscriptions:write`), or the authorization policy denied `subscription:update` for the caller
+   * Insufficient scope (`subscriptions:write`), the authorization policy denied `subscription:update` for the caller, or (from `RevKeen-Version` `2026-11-02`) `prorationBehavior: invoice_immediately` on a card subscription, which only the dashboard can do
    */
-  403: MerchantActionForbiddenError;
+  403: ForbiddenError | SubscriptionChargeNowInteractiveSessionError;
   /**
    * Subscription not found (or not yours)
    */
@@ -12439,7 +13328,7 @@ export type SubscriptionsChangePlanErrors = {
   /**
    * A required audit record could not be written; the action was not performed. Retry later.
    */
-  503: AuthorizationAuditUnavailableError;
+  503: ServiceUnavailableError;
 };
 
 export type SubscriptionsChangePlanError =
@@ -12485,7 +13374,7 @@ export type SubscriptionsPreviewChangePlanErrors = {
   /**
    * Insufficient scope (`subscriptions:read`), or the authorization policy denied `subscription:read` for the caller
    */
-  403: MerchantActionForbiddenError;
+  403: ForbiddenError;
   /**
    * Subscription not found (or not yours)
    */
@@ -12501,7 +13390,7 @@ export type SubscriptionsPreviewChangePlanErrors = {
   /**
    * A required audit record could not be written; the action was not performed. Retry later.
    */
-  503: AuthorizationAuditUnavailableError;
+  503: ServiceUnavailableError;
 };
 
 export type SubscriptionsPreviewChangePlanError =
@@ -12547,7 +13436,7 @@ export type SubscriptionsPauseErrors = {
   /**
    * Insufficient scope (`subscriptions:write`), or the authorization policy denied this action for the caller
    */
-  403: MerchantActionForbiddenError;
+  403: ForbiddenError;
   /**
    * Subscription not found (or not yours)
    */
@@ -12559,7 +13448,7 @@ export type SubscriptionsPauseErrors = {
   /**
    * A required audit record could not be written; the action was not performed. Retry later.
    */
-  503: AuthorizationAuditUnavailableError;
+  503: ServiceUnavailableError;
 };
 
 export type SubscriptionsPauseError =
@@ -12605,7 +13494,7 @@ export type SubscriptionsResumeErrors = {
   /**
    * Insufficient scope (`subscriptions:write`), or the authorization policy denied this action for the caller
    */
-  403: MerchantActionForbiddenError;
+  403: ForbiddenError;
   /**
    * Subscription not found (or not yours)
    */
@@ -12621,7 +13510,7 @@ export type SubscriptionsResumeErrors = {
   /**
    * A required audit record could not be written; the action was not performed. Retry later.
    */
-  503: AuthorizationAuditUnavailableError;
+  503: ServiceUnavailableError;
 };
 
 export type SubscriptionsResumeError =
@@ -12684,144 +13573,57 @@ export type SubscriptionsCancelResponses = {
 export type SubscriptionsCancelResponse =
   SubscriptionsCancelResponses[keyof SubscriptionsCancelResponses];
 
-export type AnalyticsRevenueMrrSummaryData = {
+export type AnalyticsCampaignsReportData = {
   body?: never;
   path?: never;
   query?: {
     /**
-     * Calculate MRR as of this date (RFC 3339 date-time, with `Z` or a UTC offset such as `+01:00`)
+     * Start of the range (RFC 3339 date-time). Defaults to 30 days before `to`. The range may be at most 367 days.
      */
-    asOfDate?: string;
+    from?: string;
+    /**
+     * End of the range, inclusive (RFC 3339 date-time). Defaults to now.
+     */
+    to?: string;
   };
-  url: "/analytics/revenue/mrr-summary";
+  url: "/analytics/campaigns";
 };
 
-export type AnalyticsRevenueMrrSummaryErrors = {
+export type AnalyticsCampaignsReportErrors = {
   /**
-   * A query parameter is invalid, for example `asOfDate` is not an RFC 3339 date-time
+   * `from` or `to` is not an RFC 3339 date-time, `from` is after `to`, or the range is longer than 367 days
    */
-  400: AnalyticsMrrSummaryValidationError;
+  400: AnalyticsCampaignsValidationError;
   /**
    * Unauthorized - Invalid or missing API key
    */
-  401: unknown;
+  401: AuthenticationError;
+  /**
+   * The credential lacks `analytics:read`
+   */
+  403: ForbiddenError;
   /**
    * Too Many Requests - Rate limit exceeded
    */
   429: unknown;
+  /**
+   * Internal Server Error
+   */
+  500: InternalError;
 };
 
-export type AnalyticsRevenueMrrSummaryError =
-  AnalyticsRevenueMrrSummaryErrors[keyof AnalyticsRevenueMrrSummaryErrors];
+export type AnalyticsCampaignsReportError =
+  AnalyticsCampaignsReportErrors[keyof AnalyticsCampaignsReportErrors];
 
-export type AnalyticsRevenueMrrSummaryResponses = {
+export type AnalyticsCampaignsReportResponses = {
   /**
-   * MRR metrics
+   * The campaign report
    */
-  200: {
-    /**
-     * Current Monthly Recurring Revenue in minor units
-     */
-    current_mrr: number;
-    /**
-     * Previous period MRR in minor units
-     */
-    previous_mrr: number;
-    /**
-     * Net MRR growth in minor units
-     */
-    growth: number;
-    /**
-     * MRR from new subscriptions
-     */
-    new_mrr: number;
-    /**
-     * MRR lost to churn
-     */
-    churned_mrr: number;
-    /**
-     * MRR gained from upgrades
-     */
-    expansion_mrr: number;
-    /**
-     * MRR lost to downgrades
-     */
-    contraction_mrr: number;
-    /**
-     * Date the MRR was calculated as of
-     */
-    as_of_date: string;
-  };
+  200: CampaignReport;
 };
 
-export type AnalyticsRevenueMrrSummaryResponse =
-  AnalyticsRevenueMrrSummaryResponses[keyof AnalyticsRevenueMrrSummaryResponses];
-
-export type AnalyticsRevenueTimeSeriesData = {
-  body?: never;
-  path?: never;
-  query: {
-    /**
-     * Start date (RFC 3339 date-time, with `Z` or a UTC offset such as `+01:00`)
-     */
-    startDate: string;
-    /**
-     * End date (RFC 3339 date-time, with `Z` or a UTC offset such as `+01:00`)
-     */
-    endDate: string;
-    /**
-     * Time granularity for data points
-     */
-    granularity?: "day" | "week" | "month" | "quarter" | "year";
-  };
-  url: "/analytics/revenue/time-series";
-};
-
-export type AnalyticsRevenueTimeSeriesErrors = {
-  /**
-   * A query parameter is invalid, for example `startDate` is missing or not an RFC 3339 date-time, or `granularity` is not one of the listed values
-   */
-  400: AnalyticsRevenueTimeSeriesValidationError;
-  /**
-   * Unauthorized - Invalid or missing API key
-   */
-  401: unknown;
-  /**
-   * Too Many Requests - Rate limit exceeded
-   */
-  429: unknown;
-};
-
-export type AnalyticsRevenueTimeSeriesError =
-  AnalyticsRevenueTimeSeriesErrors[keyof AnalyticsRevenueTimeSeriesErrors];
-
-export type AnalyticsRevenueTimeSeriesResponses = {
-  /**
-   * Revenue time series data
-   */
-  200: {
-    data_points: Array<AnalyticsRevenueTimeSeries200ResponseDataPointsInner>;
-    /**
-     * Total revenue across the period in minor units
-     */
-    total_revenue: number;
-    /**
-     * Total number of invoices across the period
-     */
-    total_invoices: number;
-    /**
-     * Start of the period
-     */
-    period_start: string;
-    /**
-     * End of the period
-     */
-    period_end: string;
-  };
-};
-
-export type AnalyticsRevenueTimeSeriesResponse =
-  AnalyticsRevenueTimeSeriesResponses[keyof AnalyticsRevenueTimeSeriesResponses];
+export type AnalyticsCampaignsReportResponse =
+  AnalyticsCampaignsReportResponses[keyof AnalyticsCampaignsReportResponses];
 
 export type RefundsListData = {
   body?: never;
@@ -12910,7 +13712,7 @@ export type RefundsCreateData = {
 
 export type RefundsCreateErrors = {
   /**
-   * Invalid request: `already_refunded` (nothing left to refund), `invalid_amount` (more than the refundable amount, or the payment is not a refundable sale), `invalid_request`, or a Direct Debit payment, which cannot be refunded through the card gateway
+   * Invalid request: `already_refunded` (prior refunds consume the full sale), `invalid_amount` (more than the remaining refundable amount, no refundable amount remains because of voids or disputes, or the payment is not a refundable sale), `invalid_request`, or a Direct Debit payment, which cannot be refunded through the card gateway
    */
   400: unknown;
   /**
@@ -12922,9 +13724,13 @@ export type RefundsCreateErrors = {
    */
   403: unknown;
   /**
-   * `payment_not_found`: no payment with this id for the merchant
+   * `payment_not_found` (no payment with this id for the merchant) or `resource_missing` (no such payment intent)
    */
   404: unknown;
+  /**
+   * `payment_intent_not_charged`: the payment intent has no sale to refund
+   */
+  409: unknown;
   /**
    * Too Many Requests - Rate limit exceeded
    */
@@ -12953,7 +13759,7 @@ export type RefundsGetData = {
   body?: never;
   path: {
     /**
-     * Refund public ID (`ref_…`) or UUID.
+     * Refund public ID (`txn_…` or `ref_…` or `pay_…`) or UUID.
      */
     id: string;
   };
@@ -12963,7 +13769,7 @@ export type RefundsGetData = {
 
 export type RefundsGetErrors = {
   /**
-   * `id` is neither a `ref_…` public ID nor a UUID
+   * `id` is neither a `ref_…` / `pay_…` public ID nor a UUID
    */
   400: RefundRetrieveValidationError;
   /**
@@ -12998,7 +13804,7 @@ export type CreditNotesListData = {
     /**
      * Filter by credit note status
      */
-    status?: "draft" | "pending" | "issued" | "applied" | "voided";
+    status?: "draft" | "pending" | "issued" | "applied" | "failed" | "voided";
     /**
      * Filter by invoice ID
      */
@@ -14416,6 +15222,161 @@ export type InvoiceLineItemsListUsageEventsResponses = {
 export type InvoiceLineItemsListUsageEventsResponse =
   InvoiceLineItemsListUsageEventsResponses[keyof InvoiceLineItemsListUsageEventsResponses];
 
+export type OrdersListData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Only orders with this status
+     */
+    status?:
+      | "draft"
+      | "open"
+      | "partially_paid"
+      | "paid"
+      | "partially_refunded"
+      | "refunded"
+      | "void";
+    /**
+     * Only orders from this channel
+     */
+    channel?:
+      | "checkout"
+      | "payment_link"
+      | "storefront"
+      | "pos"
+      | "terminal"
+      | "subscription"
+      | "manual"
+      | "import";
+    /**
+     * Only orders of this customer
+     */
+    customer_id?: string;
+    /**
+     * Only orders created at or after this time (Unix timestamp, seconds)
+     */
+    created_gte?: number | null;
+    /**
+     * Only orders created at or before this time (Unix timestamp, seconds)
+     */
+    created_lte?: number | null;
+    /**
+     * Only orders whose `attribution.utm_campaign` is exactly this, renewals of a customer the campaign won included
+     */
+    utm_campaign?: string;
+    /**
+     * Maximum number of orders to return (1-100, default 20)
+     */
+    limit?: number;
+    /**
+     * Cursor for pagination: return orders after this order (its `ord_…` id or uuid). Mutually exclusive with `ending_before`: supplying both is rejected with 400 `parameter_invalid`. The id must name an order of the authenticated merchant, or the request is rejected with 400 `resource_missing`.
+     */
+    starting_after?: string;
+    /**
+     * Cursor for pagination: return orders before this order (its `ord_…` id or uuid). Mutually exclusive with `starting_after`: supplying both is rejected with 400 `parameter_invalid`. The id must name an order of the authenticated merchant, or the request is rejected with 400 `resource_missing`.
+     */
+    ending_before?: string;
+  };
+  url: "/orders";
+};
+
+export type OrdersListErrors = {
+  /**
+   * `starting_after` and `ending_before` were combined, or a cursor named no order of this merchant
+   */
+  400: ListCursorError;
+  /**
+   * Unauthorized - Invalid or missing API key
+   */
+  401: AuthenticationError;
+  /**
+   * The credential lacks `orders:read`, or authorization denied reading orders
+   */
+  403: ForbiddenError;
+  /**
+   * The request's API version is earlier than the one that has orders
+   */
+  404: NotFoundError;
+  /**
+   * Too Many Requests - Rate limit exceeded
+   */
+  429: unknown;
+  /**
+   * Internal Server Error
+   */
+  500: InternalError;
+  /**
+   * The authorization audit row could not be written; nothing was read
+   */
+  503: ServiceUnavailableError;
+};
+
+export type OrdersListError = OrdersListErrors[keyof OrdersListErrors];
+
+export type OrdersListResponses = {
+  /**
+   * A page of orders
+   */
+  200: OrderListResponse;
+};
+
+export type OrdersListResponse = OrdersListResponses[keyof OrdersListResponses];
+
+export type OrdersGetData = {
+  body?: never;
+  path: {
+    /**
+     * Order public ID (`ord_…`) or UUID.
+     */
+    id: string;
+  };
+  query?: never;
+  url: "/orders/{id}";
+};
+
+export type OrdersGetErrors = {
+  /**
+   * Bad Request - Validation error or invalid parameters
+   */
+  400: ValidationError;
+  /**
+   * Unauthorized - Invalid or missing API key
+   */
+  401: AuthenticationError;
+  /**
+   * The credential lacks `orders:read`, or authorization denied reading this order
+   */
+  403: ForbiddenError;
+  /**
+   * No order of this merchant has this id, or the request's API version is earlier than the one that has orders
+   */
+  404: NotFoundError;
+  /**
+   * Too Many Requests - Rate limit exceeded
+   */
+  429: unknown;
+  /**
+   * Internal Server Error
+   */
+  500: InternalError;
+  /**
+   * The authorization audit row could not be written; nothing was read
+   */
+  503: ServiceUnavailableError;
+};
+
+export type OrdersGetError = OrdersGetErrors[keyof OrdersGetErrors];
+
+export type OrdersGetResponses = {
+  /**
+   * The order
+   */
+  200: Order;
+};
+
+export type OrdersGetResponse = OrdersGetResponses[keyof OrdersGetResponses];
+
 export type AccountingInvoicePaymentRequestsCreateData = {
   body?: CreateAccountingInvoicePaymentRequestInput;
   headers: {
@@ -14574,13 +15535,23 @@ export type WebhookEndpointsCreateData = {
      */
     url: string;
     /**
-     * Event types to subscribe to: `*` for every event, an event name (e.g. `invoice.paid`), or a prefix wildcard (e.g. `invoice.*`). Unknown names are rejected with 400 invalid_event_type; duplicates are removed. At least one event is required.
+     * Event types to subscribe to: `*` for every event, an event name (e.g. `invoice.paid`), or a prefix wildcard (e.g. `invoice.*`). Unknown names are rejected with 400 invalid_event_type; duplicates are removed. At least one event is required. `mandate.created` and `mandate.auddis_rejected` are accepted as deprecated no-ops: nothing sends them.
      */
     enabled_events: Array<string>;
     /**
      * Optional human-readable description (max 500 characters)
      */
     description?: string;
+    /**
+     * The API version to pin this endpoint to. Defaults to the request's RevKeen-Version. It decides the event names the endpoint subscribes to and receives, and cannot be changed later.
+     */
+    api_version?:
+      | "2026-01-15"
+      | "2026-05-01"
+      | "2026-11-02"
+      | "2026-12-04"
+      | "2026-12-05"
+      | "2026-12-10";
   };
   headers?: {
     /**
@@ -14602,6 +15573,10 @@ export type WebhookEndpointsCreateErrors = {
    * Authentication required
    */
   401: unknown;
+  /**
+   * The account is under review (restricted) and cannot add or change webhook endpoints yet (merchant_capability_restricted)
+   */
+  403: unknown;
   /**
    * Webhook endpoint already exists for this URL
    */
@@ -14715,7 +15690,7 @@ export type WebhookEndpointsUpdateData = {
      */
     url?: string;
     /**
-     * Replace the subscribed event types. Event types to subscribe to: `*` for every event, an event name (e.g. `invoice.paid`), or a prefix wildcard (e.g. `invoice.*`). Unknown names are rejected with 400 invalid_event_type; duplicates are removed.
+     * Replace the subscribed event types. Event types to subscribe to: `*` for every event, an event name (e.g. `invoice.paid`), or a prefix wildcard (e.g. `invoice.*`). Unknown names are rejected with 400 invalid_event_type; duplicates are removed. `mandate.created` and `mandate.auddis_rejected` are accepted as deprecated no-ops: nothing sends them.
      */
     enabled_events?: Array<string>;
     /**
@@ -14752,6 +15727,10 @@ export type WebhookEndpointsUpdateErrors = {
    * Authentication required
    */
   401: unknown;
+  /**
+   * The account is under review (restricted) and cannot add or change webhook endpoints yet (merchant_capability_restricted)
+   */
+  403: unknown;
   /**
    * Webhook endpoint not found
    */
@@ -14856,7 +15835,7 @@ export type WebhookEndpointsRedeliverErrors = {
    */
   404: unknown;
   /**
-   * The endpoint is disabled (endpoint_disabled), or not subscribed to the event's type (endpoint_not_subscribed). Nothing is queued.
+   * The endpoint is disabled (endpoint_disabled), not subscribed to the event's type (endpoint_not_subscribed), or on an API version that does not have the event (event_not_available_on_version). Nothing is queued.
    */
   409: unknown;
   /**
@@ -14912,6 +15891,10 @@ export type WebhookDeliveriesListData = {
 };
 
 export type WebhookDeliveriesListErrors = {
+  /**
+   * A cursor names no webhook delivery of this merchant
+   */
+  400: ListCursorError;
   /**
    * Unauthorized
    */
@@ -14997,7 +15980,7 @@ export type WebhookDeliveriesRetryErrors = {
    */
   404: WebhookDeliveryErrorResponse;
   /**
-   * Delivery already succeeded and cannot be retried.
+   * Nothing was retried: the delivery already succeeded (already_succeeded), or its endpoint is disabled (endpoint_disabled).
    */
   409: WebhookDeliveryErrorResponse;
   /**
@@ -15566,13 +16549,25 @@ export type CustomerMetersListData = {
      * Optional single-meter filter. When provided, the response contains at most one entry.
      */
     meter_id?: string;
+    /**
+     * Start of the time range (ISO 8601), inclusive. Usage counts by when RevKeen received it, as on invoices, not by the event's `timestamp`. Send with `end_time`. Without a time range, all usage ever received is counted.
+     */
+    start_time?: string;
+    /**
+     * End of the time range (ISO 8601), exclusive. Send with `start_time`.
+     */
+    end_time?: string;
+    /**
+     * Set to `true` to include archived meters. Default `false`.
+     */
+    include_archived?: "true" | "false";
   };
   url: "/customer-meters";
 };
 
 export type CustomerMetersListErrors = {
   /**
-   * Missing or invalid customer_id.
+   * Missing or invalid parameter.
    */
   400: CustomerMeterErrorResponse;
   /**
@@ -15590,7 +16585,7 @@ export type CustomerMetersListError =
 
 export type CustomerMetersListResponses = {
   /**
-   * List of customer-meter aggregates (one per meter the merchant has defined).
+   * List of customer-meter aggregates, one per meter.
    */
   200: CustomerMeterList;
 };
@@ -15657,6 +16652,7 @@ export type PaymentIntentsListData = {
       | "requires_payment_method"
       | "requires_confirmation"
       | "requires_action"
+      | "requires_capture"
       | "processing"
       | "succeeded"
       | "canceled";
@@ -15727,7 +16723,7 @@ export type PaymentIntentsCreateData = {
 
 export type PaymentIntentsCreateErrors = {
   /**
-   * Invalid request. `capture_method_unsupported`: `capture_method` is `manual`, which is not supported yet (a payment intent is charged in full when it is confirmed).
+   * Invalid request.
    */
   400: PaymentIntentErrorResponse;
   /**
@@ -15833,7 +16829,7 @@ export type PaymentIntentsConfirmErrors = {
    */
   404: PaymentIntentErrorResponse;
   /**
-   * `payment_method_unusable`: the API cannot confirm a payment intent yet. The intent is unchanged
+   * `payment_method_unusable`: no usable saved payment method is available. The intent is unchanged
    */
   422: PaymentIntentErrorResponse;
   /**
@@ -15969,7 +16965,7 @@ export type PaymentMethodsDetachData = {
   };
   path: {
     /**
-     * Payment method UUID
+     * Payment method UUID.
      */
     id: string;
   };
@@ -15985,7 +16981,7 @@ export type PaymentMethodsDetachErrors = {
   /**
    * Insufficient scope (`payment_methods:write`), or the authorization policy denied this action for the caller
    */
-  403: MerchantActionForbiddenError;
+  403: ForbiddenError;
   /**
    * Payment method not found (or not yours)
    */
@@ -16001,7 +16997,7 @@ export type PaymentMethodsDetachErrors = {
   /**
    * A required audit record could not be written; the action was not performed. Retry later.
    */
-  503: AuthorizationAuditUnavailableError;
+  503: ServiceUnavailableError;
 };
 
 export type PaymentMethodsDetachError =
@@ -16027,7 +17023,7 @@ export type PaymentMethodsSetDefaultData = {
   };
   path: {
     /**
-     * Payment method UUID
+     * Payment method UUID.
      */
     id: string;
   };
@@ -16043,7 +17039,7 @@ export type PaymentMethodsSetDefaultErrors = {
   /**
    * Insufficient scope (`payment_methods:write`), or the authorization policy denied this action for the caller
    */
-  403: MerchantActionForbiddenError;
+  403: ForbiddenError;
   /**
    * Payment method not found (or not yours)
    */
@@ -16059,7 +17055,7 @@ export type PaymentMethodsSetDefaultErrors = {
   /**
    * A required audit record could not be written; the action was not performed. Retry later.
    */
-  503: AuthorizationAuditUnavailableError;
+  503: ServiceUnavailableError;
 };
 
 export type PaymentMethodsSetDefaultError =
@@ -16128,6 +17124,10 @@ export type EventsListData = {
 };
 
 export type EventsListErrors = {
+  /**
+   * A cursor is malformed, or names no event of this merchant
+   */
+  400: ListCursorError;
   /**
    * Unauthorized
    */
@@ -16231,11 +17231,11 @@ export type UsageEventsListData = {
   path?: never;
   query?: {
     /**
-     * Filter by meter ID
+     * Filter by meter UUID
      */
     meter_id?: string;
     /**
-     * Filter by customer ID
+     * Filter by customer UUID
      */
     customer_id?: string;
     /**
@@ -16243,7 +17243,7 @@ export type UsageEventsListData = {
      */
     external_customer_id?: string;
     /**
-     * Filter by subscription ID
+     * Filter by subscription UUID
      */
     subscription_id?: string;
     /**
@@ -16263,6 +17263,10 @@ export type UsageEventsListData = {
 };
 
 export type UsageEventsListErrors = {
+  /**
+   * Invalid query parameter
+   */
+  400: UsageEventListValidationError;
   /**
    * Unauthorized
    */
@@ -16309,6 +17313,10 @@ export type UsageEventsIngestErrors = {
    */
   401: UsageEventError;
   /**
+   * Single event only: idempotency_key already used with a different payload (idempotency_key_reused)
+   */
+  409: UsageIdempotencyConflictError;
+  /**
    * Request body exceeds 5 MiB
    */
   413: UsageEventError;
@@ -16316,6 +17324,10 @@ export type UsageEventsIngestErrors = {
    * Too Many Requests - Rate limit exceeded
    */
   429: unknown;
+  /**
+   * No event was recorded and at least one failed on a temporary fault at RevKeen. Send the request again with the same idempotency keys.
+   */
+  503: BatchIngestResult;
 };
 
 export type UsageEventsIngestError =
@@ -16674,6 +17686,10 @@ export type DdMandateRequestsGetErrors = {
    * Too Many Requests - Rate limit exceeded
    */
   429: RateLimitError;
+  /**
+   * The lookup could not be rate-limited and was refused. Retry later.
+   */
+  503: ServiceUnavailableError;
 };
 
 export type DdMandateRequestsGetError =
@@ -16784,14 +17800,15 @@ export type MandatesListData = {
      */
     customerId?: string;
     /**
-     * Filter mandates by status
+     * Filter mandates by status. cancelled and canceled each select mandates stored in either spelling; RevKeen-Version 2026-12-04 and later report canceled.
      */
     status?:
       | "pending_lodgement"
       | "active"
       | "suspended"
       | "cancelled"
-      | "failed";
+      | "failed"
+      | "canceled";
   };
   url: "/mandates";
 };
@@ -16901,6 +17918,10 @@ export type MandatesCancelErrors = {
    * Too Many Requests - Rate limit exceeded
    */
   429: unknown;
+  /**
+   * A required audit row could not be written; the mandate was not cancelled. Retry later.
+   */
+  503: ServiceUnavailableError;
 };
 
 export type MandatesCancelError =
@@ -16951,6 +17972,10 @@ export type MandatesSuspendErrors = {
    * Too Many Requests - Rate limit exceeded
    */
   429: unknown;
+  /**
+   * A required audit row could not be written; the mandate was not suspended. Retry later.
+   */
+  503: ServiceUnavailableError;
 };
 
 export type MandatesSuspendError =
@@ -17014,7 +18039,7 @@ export type MandatesReinstateErrors = {
    */
   502: unknown;
   /**
-   * Secure credential storage unavailable
+   * Secure credential storage unavailable, or a required audit row could not be written (the mandate was not reinstated)
    */
   503: unknown;
 };
@@ -17102,7 +18127,8 @@ export type MandatesScheduleCollectionResponses = {
 export type MandatesScheduleCollectionResponse =
   MandatesScheduleCollectionResponses[keyof MandatesScheduleCollectionResponses];
 
-export type WebhooksPaymentSucceededWebhookPayload = WebhookEvent;
+export type WebhooksPaymentSucceededWebhookPayload =
+  PaymentSucceededWebhookEvent;
 
 export type WebhooksPaymentSucceededWebhookRequest = {
   body: WebhooksPaymentSucceededWebhookPayload;
@@ -17111,7 +18137,7 @@ export type WebhooksPaymentSucceededWebhookRequest = {
   query?: never;
 };
 
-export type WebhooksPaymentFailedWebhookPayload = WebhookEvent;
+export type WebhooksPaymentFailedWebhookPayload = PaymentFailedWebhookEvent;
 
 export type WebhooksPaymentFailedWebhookRequest = {
   body: WebhooksPaymentFailedWebhookPayload;
@@ -17138,7 +18164,7 @@ export type WebhooksInvoicePaidWebhookRequest = {
   query?: never;
 };
 
-export type WebhooksInvoiceOverdueWebhookPayload = WebhookEvent;
+export type WebhooksInvoiceOverdueWebhookPayload = InvoiceOverdueWebhookEvent;
 
 export type WebhooksInvoiceOverdueWebhookRequest = {
   body: WebhooksInvoiceOverdueWebhookPayload;
@@ -17147,7 +18173,8 @@ export type WebhooksInvoiceOverdueWebhookRequest = {
   query?: never;
 };
 
-export type WebhooksSubscriptionCreatedWebhookPayload = WebhookEvent;
+export type WebhooksSubscriptionCreatedWebhookPayload =
+  SubscriptionCreatedWebhookEvent;
 
 export type WebhooksSubscriptionCreatedWebhookRequest = {
   body: WebhooksSubscriptionCreatedWebhookPayload;
@@ -17165,7 +18192,8 @@ export type WebhooksSubscriptionActivatedWebhookRequest = {
   query?: never;
 };
 
-export type WebhooksSubscriptionCanceledWebhookPayload = WebhookEvent;
+export type WebhooksSubscriptionCanceledWebhookPayload =
+  SubscriptionCanceledWebhookEvent;
 
 export type WebhooksSubscriptionCanceledWebhookRequest = {
   body: WebhooksSubscriptionCanceledWebhookPayload;
@@ -17210,7 +18238,7 @@ export type WebhooksSubscriptionPlanChangedWebhookRequest = {
   query?: never;
 };
 
-export type WebhooksCustomerCreatedWebhookPayload = WebhookEvent;
+export type WebhooksCustomerCreatedWebhookPayload = CustomerWebhookEvent;
 
 export type WebhooksCustomerCreatedWebhookRequest = {
   body: WebhooksCustomerCreatedWebhookPayload;
@@ -17219,11 +18247,20 @@ export type WebhooksCustomerCreatedWebhookRequest = {
   query?: never;
 };
 
-export type WebhooksCustomerUpdatedWebhookPayload = WebhookEvent;
+export type WebhooksCustomerUpdatedWebhookPayload = CustomerWebhookEvent;
 
 export type WebhooksCustomerUpdatedWebhookRequest = {
   body: WebhooksCustomerUpdatedWebhookPayload;
   key: "customer.updated";
+  path?: never;
+  query?: never;
+};
+
+export type WebhooksCustomerStateChangedWebhookPayload = WebhookEvent;
+
+export type WebhooksCustomerStateChangedWebhookRequest = {
+  body: WebhooksCustomerStateChangedWebhookPayload;
+  key: "customer.state_changed";
   path?: never;
   query?: never;
 };
@@ -17237,7 +18274,7 @@ export type WebhooksRefundCreatedWebhookRequest = {
   query?: never;
 };
 
-export type WebhooksRefundSucceededWebhookPayload = WebhookEvent;
+export type WebhooksRefundSucceededWebhookPayload = RefundSucceededWebhookEvent;
 
 export type WebhooksRefundSucceededWebhookRequest = {
   body: WebhooksRefundSucceededWebhookPayload;
@@ -17318,7 +18355,7 @@ export type WebhooksCheckoutSessionExpiredWebhookRequest = {
   query?: never;
 };
 
-export type WebhooksOrderCreatedWebhookPayload = WebhookEvent;
+export type WebhooksOrderCreatedWebhookPayload = OrderWebhookEvent;
 
 export type WebhooksOrderCreatedWebhookRequest = {
   body: WebhooksOrderCreatedWebhookPayload;
@@ -17327,11 +18364,20 @@ export type WebhooksOrderCreatedWebhookRequest = {
   query?: never;
 };
 
-export type WebhooksOrderPaidWebhookPayload = WebhookEvent;
+export type WebhooksOrderPaidWebhookPayload = OrderWebhookEvent;
 
 export type WebhooksOrderPaidWebhookRequest = {
   body: WebhooksOrderPaidWebhookPayload;
   key: "order.paid";
+  path?: never;
+  query?: never;
+};
+
+export type WebhooksOrderRefundedWebhookPayload = OrderWebhookEvent;
+
+export type WebhooksOrderRefundedWebhookRequest = {
+  body: WebhooksOrderRefundedWebhookPayload;
+  key: "order.refunded";
   path?: never;
   query?: never;
 };
@@ -17543,29 +18589,11 @@ export type WebhooksMandateSignedWebhookRequest = {
   query?: never;
 };
 
-export type WebhooksMandateCreatedWebhookPayload = WebhookEvent;
-
-export type WebhooksMandateCreatedWebhookRequest = {
-  body: WebhooksMandateCreatedWebhookPayload;
-  key: "mandate.created";
-  path?: never;
-  query?: never;
-};
-
 export type WebhooksMandateActivatedWebhookPayload = WebhookEvent;
 
 export type WebhooksMandateActivatedWebhookRequest = {
   body: WebhooksMandateActivatedWebhookPayload;
   key: "mandate.activated";
-  path?: never;
-  query?: never;
-};
-
-export type WebhooksMandateAuddisRejectedWebhookPayload = WebhookEvent;
-
-export type WebhooksMandateAuddisRejectedWebhookRequest = {
-  body: WebhooksMandateAuddisRejectedWebhookPayload;
-  key: "mandate.auddis_rejected";
   path?: never;
   query?: never;
 };

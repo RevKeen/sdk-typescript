@@ -114,6 +114,7 @@ export type WebhookEventType =
   // Customer events
   | "customer.created"
   | "customer.updated"
+  | "customer.state_changed"
   | "customer.deleted"
   | "customer.payment_method.attached"
   | "customer.payment_method.detached"
@@ -126,6 +127,8 @@ export type WebhookEventType =
   | "order.created"
   | "order.updated"
   | "order.paid"
+  // API version 2026-12-10 and later only: the sale's refunds (REV-15207)
+  | "order.refunded"
   | "order.canceled"
   | "order.fulfilled"
   // Plan/Product events
@@ -275,12 +278,12 @@ export function extractWebhookHeaders(
     return value || undefined;
   };
 
-  const signature =
-    getHeader("X-Revkeen-Signature") || getHeader("x-rk-signature");
+  // REV-9348: X-Revkeen-Signature is the only signature header.
+  const signature = getHeader("X-Revkeen-Signature");
   if (!signature) {
     throw new WebhookSignatureVerificationError(
       "missing_signature",
-      "Missing webhook signature header (X-Revkeen-Signature or x-rk-signature)",
+      "Missing webhook signature header (X-Revkeen-Signature)",
     );
   }
 
@@ -411,6 +414,7 @@ function payloadToText(payload: string | Uint8Array): string {
  *
  * @param options - Verification options
  * @throws WebhookSignatureVerificationError if verification fails
+ * @throws Error if the secret is empty
  */
 export function verifySignature(options: WebhookVerifyOptions): void {
   const {
@@ -425,6 +429,12 @@ export function verifySignature(options: WebhookVerifyOptions): void {
       "invalid_timestamp",
       "Webhook timestamp tolerance must be a non-negative integer",
     );
+  }
+
+  // Anyone can sign with an empty secret. It is a server configuration fault, so
+  // it is not reported as a bad signature.
+  if (!secret) {
+    throw new Error("The webhook secret is empty.");
   }
 
   // Parse signature header
@@ -482,6 +492,7 @@ export function verifySignature(options: WebhookVerifyOptions): void {
  * @param options - Additional options
  * @returns The verified webhook event
  * @throws WebhookSignatureVerificationError if verification fails
+ * @throws Error if the secret is empty
  *
  * @example
  * ```typescript
@@ -564,6 +575,7 @@ export function constructEvent(
  * @param options - Additional options
  * @returns The verified webhook event with header metadata
  * @throws WebhookSignatureVerificationError if verification fails
+ * @throws Error if the secret is empty
  *
  * @example
  * ```typescript

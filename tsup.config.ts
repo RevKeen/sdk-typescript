@@ -12,6 +12,7 @@ export default defineConfig({
     auth: "src/auth.ts",
     browser: "src/browser.ts",
     index: "src/index.ts",
+    metering: "src/metering.ts",
     webhooks: "src/webhooks.ts",
   },
   format: ["cjs", "esm"],

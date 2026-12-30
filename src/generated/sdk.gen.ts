@@ -9,24 +9,12 @@ import type {
   AccountingInvoicePaymentRequestsGetData,
   AccountingInvoicePaymentRequestsGetErrors,
   AccountingInvoicePaymentRequestsGetResponses,
-  AnalyticsRevenueMrrSummaryData,
-  AnalyticsRevenueMrrSummaryErrors,
-  AnalyticsRevenueMrrSummaryResponses,
-  AnalyticsRevenueTimeSeriesData,
-  AnalyticsRevenueTimeSeriesErrors,
-  AnalyticsRevenueTimeSeriesResponses,
+  AnalyticsCampaignsReportData,
+  AnalyticsCampaignsReportErrors,
+  AnalyticsCampaignsReportResponses,
   BillingOverviewGetData,
   BillingOverviewGetErrors,
   BillingOverviewGetResponses,
-  CartApiKeysEnsureData,
-  CartApiKeysEnsureErrors,
-  CartApiKeysEnsureResponses,
-  CartApiKeysRotateData,
-  CartApiKeysRotateErrors,
-  CartApiKeysRotateResponses,
-  CartApiKeysStatusData,
-  CartApiKeysStatusErrors,
-  CartApiKeysStatusResponses,
   CartSessionsAddLineItemData,
   CartSessionsAddLineItemErrors,
   CartSessionsAddLineItemResponses,
@@ -63,6 +51,9 @@ import type {
   CheckoutSessionsGetData,
   CheckoutSessionsGetErrors,
   CheckoutSessionsGetResponses,
+  ConnectionGetData,
+  ConnectionGetErrors,
+  ConnectionGetResponses,
   CreditNotesCreateData,
   CreditNotesCreateErrors,
   CreditNotesCreateResponses,
@@ -135,12 +126,6 @@ import type {
   CustomersPaymentMethodsListData,
   CustomersPaymentMethodsListErrors,
   CustomersPaymentMethodsListResponses,
-  CustomersPaymentRailsGetData,
-  CustomersPaymentRailsGetErrors,
-  CustomersPaymentRailsGetResponses,
-  CustomersPreferredRailsGetData,
-  CustomersPreferredRailsGetErrors,
-  CustomersPreferredRailsGetResponses,
   CustomerStateGetData,
   CustomerStateGetErrors,
   CustomerStateGetResponses,
@@ -189,9 +174,6 @@ import type {
   InvoicesListData,
   InvoicesListErrors,
   InvoicesListResponses,
-  InvoicesMarginEstimateData,
-  InvoicesMarginEstimateErrors,
-  InvoicesMarginEstimateResponses,
   InvoicesPayData,
   InvoicesPayErrors,
   InvoicesPayResponses,
@@ -240,6 +222,12 @@ import type {
   MetersUpdateData,
   MetersUpdateErrors,
   MetersUpdateResponses,
+  OrdersGetData,
+  OrdersGetErrors,
+  OrdersGetResponses,
+  OrdersListData,
+  OrdersListErrors,
+  OrdersListResponses,
   PaymentIntentsCancelData,
   PaymentIntentsCancelErrors,
   PaymentIntentsCancelResponses,
@@ -461,14 +449,14 @@ export type Options<
  *
  * **Related endpoints**
  *
- * - `PUT /invoices/external/batch` — Batch upsert invoices by external ID
  * - `GET /invoices` — List invoices
  * - `POST /invoices` — Create invoice
  * - `GET /invoices/{id}` — Get invoice
  * - `PATCH /invoices/{id}` — Update invoice
- * - `DELETE /invoices/{id}` — Delete invoice
  * - `GET /invoices/{id}/pdf` — Get invoice PDF link
- * - `POST /invoices/{id}/margin-estimate` — Estimate invoice net by payment rail
+ * - `POST /invoices/{id}/finalize` — Finalize an invoice
+ * - `POST /invoices/{id}/void` — Void an invoice
+ * - `POST /invoices/{id}/send` — Send an invoice
  *
  * **Common errors**
  *
@@ -500,14 +488,14 @@ export const invoiceUsageExplain = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `PUT /invoices/external/batch` — Batch upsert invoices by external ID
  * - `GET /invoices/{id}/usage-explain` — Explain invoice usage charges
  * - `POST /invoices` — Create invoice
  * - `GET /invoices/{id}` — Get invoice
  * - `PATCH /invoices/{id}` — Update invoice
- * - `DELETE /invoices/{id}` — Delete invoice
  * - `GET /invoices/{id}/pdf` — Get invoice PDF link
- * - `POST /invoices/{id}/margin-estimate` — Estimate invoice net by payment rail
+ * - `POST /invoices/{id}/finalize` — Finalize an invoice
+ * - `POST /invoices/{id}/void` — Void an invoice
+ * - `POST /invoices/{id}/send` — Send an invoice
  *
  * **Common errors**
  *
@@ -542,14 +530,14 @@ export const invoicesList = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `PUT /invoices/external/batch` — Batch upsert invoices by external ID
  * - `GET /invoices/{id}/usage-explain` — Explain invoice usage charges
  * - `GET /invoices` — List invoices
  * - `GET /invoices/{id}` — Get invoice
  * - `PATCH /invoices/{id}` — Update invoice
- * - `DELETE /invoices/{id}` — Delete invoice
  * - `GET /invoices/{id}/pdf` — Get invoice PDF link
- * - `POST /invoices/{id}/margin-estimate` — Estimate invoice net by payment rail
+ * - `POST /invoices/{id}/finalize` — Finalize an invoice
+ * - `POST /invoices/{id}/void` — Void an invoice
+ * - `POST /invoices/{id}/send` — Send an invoice
  *
  * **Idempotency**
  *
@@ -584,14 +572,14 @@ export const invoicesCreate = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `PUT /invoices/external/batch` — Batch upsert invoices by external ID
  * - `GET /invoices/{id}/usage-explain` — Explain invoice usage charges
  * - `GET /invoices` — List invoices
  * - `POST /invoices` — Create invoice
  * - `PATCH /invoices/{id}` — Update invoice
- * - `DELETE /invoices/{id}` — Delete invoice
  * - `GET /invoices/{id}/pdf` — Get invoice PDF link
- * - `POST /invoices/{id}/margin-estimate` — Estimate invoice net by payment rail
+ * - `POST /invoices/{id}/finalize` — Finalize an invoice
+ * - `POST /invoices/{id}/void` — Void an invoice
+ * - `POST /invoices/{id}/send` — Send an invoice
  */
 export const invoicesGet = <ThrowOnError extends boolean = false>(
   options: Options<InvoicesGetData, ThrowOnError>,
@@ -618,14 +606,14 @@ export const invoicesGet = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `PUT /invoices/external/batch` — Batch upsert invoices by external ID
  * - `GET /invoices/{id}/usage-explain` — Explain invoice usage charges
  * - `GET /invoices` — List invoices
  * - `POST /invoices` — Create invoice
  * - `GET /invoices/{id}` — Get invoice
- * - `DELETE /invoices/{id}` — Delete invoice
  * - `GET /invoices/{id}/pdf` — Get invoice PDF link
- * - `POST /invoices/{id}/margin-estimate` — Estimate invoice net by payment rail
+ * - `POST /invoices/{id}/finalize` — Finalize an invoice
+ * - `POST /invoices/{id}/void` — Void an invoice
+ * - `POST /invoices/{id}/send` — Send an invoice
  *
  * **Common errors**
  *
@@ -658,20 +646,20 @@ export const invoicesUpdate = <ThrowOnError extends boolean = false>(
 /**
  * Get invoice PDF link
  *
- * Returns a short-lived presigned URL (valid for 5 minutes) that downloads the invoice PDF. The response never contains the PDF itself. Only invoices that already have a rendered PDF can be downloaded: for any other invoice, such as a draft or an open invoice, the response is 409 invoice_pdf_not_ready, and this request does not generate one. Treat the URL as a secret and do not log it.
+ * Returns a short-lived presigned URL (valid for 5 minutes) that downloads the invoice PDF. The response never contains the PDF itself. Only invoices that have a rendered PDF can be downloaded. When there is none yet, the response is 409 invoice_pdf_not_ready. For an invoice that is not a draft, the request also queues a render, so retry shortly. A draft never gets a stored PDF here. Treat the URL as a secret and do not log it.
  *
  * ---
  *
  * **Related endpoints**
  *
- * - `PUT /invoices/external/batch` — Batch upsert invoices by external ID
  * - `GET /invoices/{id}/usage-explain` — Explain invoice usage charges
  * - `GET /invoices` — List invoices
  * - `POST /invoices` — Create invoice
  * - `GET /invoices/{id}` — Get invoice
  * - `PATCH /invoices/{id}` — Update invoice
- * - `DELETE /invoices/{id}` — Delete invoice
- * - `POST /invoices/{id}/margin-estimate` — Estimate invoice net by payment rail
+ * - `POST /invoices/{id}/finalize` — Finalize an invoice
+ * - `POST /invoices/{id}/void` — Void an invoice
+ * - `POST /invoices/{id}/send` — Send an invoice
  *
  * **Common errors**
  *
@@ -698,52 +686,6 @@ export const invoicesGetPdf = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Estimate invoice net by payment rail
- *
- * Estimate per-rail processing fees and net-after-fees for an invoice amount.
- *
- * ---
- *
- * **Related endpoints**
- *
- * - `PUT /invoices/external/batch` — Batch upsert invoices by external ID
- * - `GET /invoices/{id}/usage-explain` — Explain invoice usage charges
- * - `GET /invoices` — List invoices
- * - `POST /invoices` — Create invoice
- * - `GET /invoices/{id}` — Get invoice
- * - `PATCH /invoices/{id}` — Update invoice
- * - `DELETE /invoices/{id}` — Delete invoice
- * - `GET /invoices/{id}/pdf` — Get invoice PDF link
- *
- * **Common errors**
- *
- * - `404 resource_missing` — the referenced resource does not exist or is not visible to your key.
- *
- * **Idempotency**
- *
- * Pass an `Idempotency-Key` header (UUID v4 recommended) to make retries safe. Keys are valid for 24 hours; see [the idempotency guide](/docs/fundamentals/idempotency).
- */
-export const invoicesMarginEstimate = <ThrowOnError extends boolean = false>(
-  options: Options<InvoicesMarginEstimateData, ThrowOnError>,
-) =>
-  (options.client ?? client).post<
-    InvoicesMarginEstimateResponses,
-    InvoicesMarginEstimateErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: "x-api-key", type: "apiKey" },
-      { scheme: "bearer", type: "http" },
-    ],
-    url: "/invoices/{id}/margin-estimate",
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-  });
-
-/**
  * Finalize an invoice
  *
  * Finalizes a draft invoice: its status becomes `finalized`, it gets a public token, and its financial fields become immutable. A draft with no line items can be finalized when its `total_minor` is above zero; a zero total is refused.
@@ -752,14 +694,14 @@ export const invoicesMarginEstimate = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `PUT /invoices/external/batch` — Batch upsert invoices by external ID
  * - `GET /invoices/{id}/usage-explain` — Explain invoice usage charges
  * - `GET /invoices` — List invoices
  * - `POST /invoices` — Create invoice
  * - `GET /invoices/{id}` — Get invoice
  * - `PATCH /invoices/{id}` — Update invoice
- * - `DELETE /invoices/{id}` — Delete invoice
  * - `GET /invoices/{id}/pdf` — Get invoice PDF link
+ * - `POST /invoices/{id}/void` — Void an invoice
+ * - `POST /invoices/{id}/send` — Send an invoice
  *
  * **Common errors**
  *
@@ -800,14 +742,14 @@ export const invoicesFinalize = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `PUT /invoices/external/batch` — Batch upsert invoices by external ID
  * - `GET /invoices/{id}/usage-explain` — Explain invoice usage charges
  * - `GET /invoices` — List invoices
  * - `POST /invoices` — Create invoice
  * - `GET /invoices/{id}` — Get invoice
  * - `PATCH /invoices/{id}` — Update invoice
- * - `DELETE /invoices/{id}` — Delete invoice
  * - `GET /invoices/{id}/pdf` — Get invoice PDF link
+ * - `POST /invoices/{id}/finalize` — Finalize an invoice
+ * - `POST /invoices/{id}/send` — Send an invoice
  *
  * **Common errors**
  *
@@ -848,14 +790,14 @@ export const invoicesVoid = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `PUT /invoices/external/batch` — Batch upsert invoices by external ID
  * - `GET /invoices/{id}/usage-explain` — Explain invoice usage charges
  * - `GET /invoices` — List invoices
  * - `POST /invoices` — Create invoice
  * - `GET /invoices/{id}` — Get invoice
  * - `PATCH /invoices/{id}` — Update invoice
- * - `DELETE /invoices/{id}` — Delete invoice
  * - `GET /invoices/{id}/pdf` — Get invoice PDF link
+ * - `POST /invoices/{id}/finalize` — Finalize an invoice
+ * - `POST /invoices/{id}/void` — Void an invoice
  *
  * **Common errors**
  *
@@ -902,7 +844,7 @@ export const invoicesSend = <ThrowOnError extends boolean = false>(
  *
  * **Refused with 409, and nothing is changed**, when the invoice is already paid, void, a draft, or not recordable here, or when a Direct Debit collection for it is still pending (cancel the collection first; recording a payment would let the customer be charged twice).
  *
- * The recorded payment fires the same events as a payment recorded in the dashboard, including `invoice.paid` and `payment.succeeded`. Recording requires the `invoice:mark_paid` permission.
+ * The recorded payment fires the same events as a payment recorded in the dashboard, including `invoice.paid` and `payment.succeeded`. Recording needs a signed-in team member who holds the `invoice:mark_paid` permission and a second factor (passkey or authenticator app) proven on the session in the last 15 minutes. **An API key cannot record a payment**: a `mode: "record"` call made with one is refused with `403`, whatever scopes the key has. Without a recent second factor the call is refused with `403` and reason `invoice_mark_paid_requires_recent_second_factor`. Collecting by Direct Debit is unchanged.
  *
  * ### Collect by Direct Debit
  *
@@ -922,14 +864,14 @@ export const invoicesSend = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `PUT /invoices/external/batch` — Batch upsert invoices by external ID
  * - `GET /invoices/{id}/usage-explain` — Explain invoice usage charges
  * - `GET /invoices` — List invoices
  * - `POST /invoices` — Create invoice
  * - `GET /invoices/{id}` — Get invoice
  * - `PATCH /invoices/{id}` — Update invoice
- * - `DELETE /invoices/{id}` — Delete invoice
  * - `GET /invoices/{id}/pdf` — Get invoice PDF link
+ * - `POST /invoices/{id}/finalize` — Finalize an invoice
+ * - `POST /invoices/{id}/void` — Void an invoice
  *
  * **Common errors**
  *
@@ -973,11 +915,11 @@ export const invoicesPay = <ThrowOnError extends boolean = false>(
  * - `POST /products` — Create product
  * - `GET /products/{id}` — Get product by ID
  * - `PATCH /products/{id}` — Update product
- * - `PUT /products/external/{source}/{externalId}` — Upsert product by external ID
- * - `PUT /products/external/batch` — Batch upsert products by external ID
  * - `GET /product-collections` — List product collections
  * - `POST /product-collections` — Create a product collection
  * - `GET /product-collections/{id}` — Get a product collection
+ * - `PATCH /product-collections/{id}` — Update a product collection
+ * - `DELETE /product-collections/{id}` — Delete a product collection
  *
  * **Common errors**
  *
@@ -1016,16 +958,17 @@ export const productsList = <ThrowOnError extends boolean = false>(
  * - `GET /products` — List products
  * - `GET /products/{id}` — Get product by ID
  * - `PATCH /products/{id}` — Update product
- * - `PUT /products/external/{source}/{externalId}` — Upsert product by external ID
- * - `PUT /products/external/batch` — Batch upsert products by external ID
  * - `GET /product-collections` — List product collections
  * - `POST /product-collections` — Create a product collection
  * - `GET /product-collections/{id}` — Get a product collection
+ * - `PATCH /product-collections/{id}` — Update a product collection
+ * - `DELETE /product-collections/{id}` — Delete a product collection
  *
  * **Common errors**
  *
  * - `400 invalid_request` — malformed payload or failed validation.
  * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
+ * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
  *
  * **Idempotency**
  *
@@ -1063,11 +1006,11 @@ export const productsCreate = <ThrowOnError extends boolean = false>(
  * - `GET /products` — List products
  * - `POST /products` — Create product
  * - `PATCH /products/{id}` — Update product
- * - `PUT /products/external/{source}/{externalId}` — Upsert product by external ID
- * - `PUT /products/external/batch` — Batch upsert products by external ID
  * - `GET /product-collections` — List product collections
  * - `POST /product-collections` — Create a product collection
  * - `GET /product-collections/{id}` — Get a product collection
+ * - `PATCH /product-collections/{id}` — Update a product collection
+ * - `DELETE /product-collections/{id}` — Delete a product collection
  *
  * **Common errors**
  *
@@ -1102,16 +1045,17 @@ export const productsGet = <ThrowOnError extends boolean = false>(
  * - `GET /products` — List products
  * - `POST /products` — Create product
  * - `GET /products/{id}` — Get product by ID
- * - `PUT /products/external/{source}/{externalId}` — Upsert product by external ID
- * - `PUT /products/external/batch` — Batch upsert products by external ID
  * - `GET /product-collections` — List product collections
  * - `POST /product-collections` — Create a product collection
  * - `GET /product-collections/{id}` — Get a product collection
+ * - `PATCH /product-collections/{id}` — Update a product collection
+ * - `DELETE /product-collections/{id}` — Delete a product collection
  *
  * **Common errors**
  *
  * - `400 invalid_request` — malformed payload or failed validation.
  * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
+ * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
  * - `404 resource_missing` — the referenced resource does not exist or is not visible to your key.
  *
  * **Idempotency**
@@ -1143,6 +1087,10 @@ export const productsUpdate = <ThrowOnError extends boolean = false>(
  *
  * List the merchant's product collections, with member product ids in display order.
  *
+ * **Pagination**
+ *
+ * Offset-based with `limit` (default 20, max 100) and `offset`. The response includes `has_more`, and echoes `limit` and `offset`.
+ *
  * ---
  *
  * **Related endpoints**
@@ -1151,18 +1099,14 @@ export const productsUpdate = <ThrowOnError extends boolean = false>(
  * - `POST /products` — Create product
  * - `GET /products/{id}` — Get product by ID
  * - `PATCH /products/{id}` — Update product
- * - `PUT /products/external/{source}/{externalId}` — Upsert product by external ID
- * - `PUT /products/external/batch` — Batch upsert products by external ID
  * - `POST /product-collections` — Create a product collection
  * - `GET /product-collections/{id}` — Get a product collection
+ * - `PATCH /product-collections/{id}` — Update a product collection
+ * - `DELETE /product-collections/{id}` — Delete a product collection
  *
  * **Common errors**
  *
  * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
- *
- * **Pagination**
- *
- * Offset-based with `limit` (default 25, max 100) and `offset`. The response `pagination` block includes `total` and `hasMore`. See [the pagination guide](/docs/fundamentals/pagination) for SDK auto-paging helpers.
  */
 export const productCollectionsList = <ThrowOnError extends boolean = false>(
   options?: Options<ProductCollectionsListData, ThrowOnError>,
@@ -1193,10 +1137,10 @@ export const productCollectionsList = <ThrowOnError extends boolean = false>(
  * - `POST /products` — Create product
  * - `GET /products/{id}` — Get product by ID
  * - `PATCH /products/{id}` — Update product
- * - `PUT /products/external/{source}/{externalId}` — Upsert product by external ID
- * - `PUT /products/external/batch` — Batch upsert products by external ID
  * - `GET /product-collections` — List product collections
  * - `GET /product-collections/{id}` — Get a product collection
+ * - `PATCH /product-collections/{id}` — Update a product collection
+ * - `DELETE /product-collections/{id}` — Delete a product collection
  *
  * **Common errors**
  *
@@ -1241,10 +1185,10 @@ export const productCollectionsCreate = <ThrowOnError extends boolean = false>(
  * - `POST /products` — Create product
  * - `GET /products/{id}` — Get product by ID
  * - `PATCH /products/{id}` — Update product
- * - `PUT /products/external/{source}/{externalId}` — Upsert product by external ID
- * - `PUT /products/external/batch` — Batch upsert products by external ID
  * - `GET /product-collections` — List product collections
  * - `POST /product-collections` — Create a product collection
+ * - `GET /product-collections/{id}` — Get a product collection
+ * - `PATCH /product-collections/{id}` — Update a product collection
  *
  * **Common errors**
  *
@@ -1284,10 +1228,10 @@ export const productCollectionsDelete = <ThrowOnError extends boolean = false>(
  * - `POST /products` — Create product
  * - `GET /products/{id}` — Get product by ID
  * - `PATCH /products/{id}` — Update product
- * - `PUT /products/external/{source}/{externalId}` — Upsert product by external ID
- * - `PUT /products/external/batch` — Batch upsert products by external ID
  * - `GET /product-collections` — List product collections
  * - `POST /product-collections` — Create a product collection
+ * - `PATCH /product-collections/{id}` — Update a product collection
+ * - `DELETE /product-collections/{id}` — Delete a product collection
  *
  * **Common errors**
  *
@@ -1323,10 +1267,10 @@ export const productCollectionsGet = <ThrowOnError extends boolean = false>(
  * - `POST /products` — Create product
  * - `GET /products/{id}` — Get product by ID
  * - `PATCH /products/{id}` — Update product
- * - `PUT /products/external/{source}/{externalId}` — Upsert product by external ID
- * - `PUT /products/external/batch` — Batch upsert products by external ID
  * - `GET /product-collections` — List product collections
  * - `POST /product-collections` — Create a product collection
+ * - `GET /product-collections/{id}` — Get a product collection
+ * - `DELETE /product-collections/{id}` — Delete a product collection
  *
  * **Common errors**
  *
@@ -1494,8 +1438,8 @@ export const checkoutSessionsExpire = <ThrowOnError extends boolean = false>(
  *
  * - `GET /cart-sessions/{id}` — Retrieve a cart session
  * - `POST /cart-sessions/{id}/line-items` — Add a line item to a cart session
- * - `PATCH /cart-sessions/{id}/line-items/{lineId}` — Update a line item's quantity
- * - `DELETE /cart-sessions/{id}/line-items/{lineId}` — Remove a line item from a cart session
+ * - `PATCH /cart-sessions/{id}/line-items/{line_id}` — Update a line item's quantity
+ * - `DELETE /cart-sessions/{id}/line-items/{line_id}` — Remove a line item from a cart session
  * - `POST /cart-sessions/{id}/add-ons` — Toggle an add-on on a cart session
  * - `POST /cart-sessions/{id}/discount-code` — Set or clear a cart discount code
  * - `POST /cart-sessions/{id}/contact` — Capture customer email + consent on a cart
@@ -1543,8 +1487,8 @@ export const cartSessionsCreate = <ThrowOnError extends boolean = false>(
  *
  * - `POST /cart-sessions` — Create a cart session
  * - `POST /cart-sessions/{id}/line-items` — Add a line item to a cart session
- * - `PATCH /cart-sessions/{id}/line-items/{lineId}` — Update a line item's quantity
- * - `DELETE /cart-sessions/{id}/line-items/{lineId}` — Remove a line item from a cart session
+ * - `PATCH /cart-sessions/{id}/line-items/{line_id}` — Update a line item's quantity
+ * - `DELETE /cart-sessions/{id}/line-items/{line_id}` — Remove a line item from a cart session
  * - `POST /cart-sessions/{id}/add-ons` — Toggle an add-on on a cart session
  * - `POST /cart-sessions/{id}/discount-code` — Set or clear a cart discount code
  * - `POST /cart-sessions/{id}/contact` — Capture customer email + consent on a cart
@@ -1582,8 +1526,8 @@ export const cartSessionsGet = <ThrowOnError extends boolean = false>(
  *
  * - `POST /cart-sessions` — Create a cart session
  * - `GET /cart-sessions/{id}` — Retrieve a cart session
- * - `PATCH /cart-sessions/{id}/line-items/{lineId}` — Update a line item's quantity
- * - `DELETE /cart-sessions/{id}/line-items/{lineId}` — Remove a line item from a cart session
+ * - `PATCH /cart-sessions/{id}/line-items/{line_id}` — Update a line item's quantity
+ * - `DELETE /cart-sessions/{id}/line-items/{line_id}` — Remove a line item from a cart session
  * - `POST /cart-sessions/{id}/add-ons` — Toggle an add-on on a cart session
  * - `POST /cart-sessions/{id}/discount-code` — Set or clear a cart discount code
  * - `POST /cart-sessions/{id}/contact` — Capture customer email + consent on a cart
@@ -1632,7 +1576,7 @@ export const cartSessionsAddLineItem = <ThrowOnError extends boolean = false>(
  * - `POST /cart-sessions` — Create a cart session
  * - `GET /cart-sessions/{id}` — Retrieve a cart session
  * - `POST /cart-sessions/{id}/line-items` — Add a line item to a cart session
- * - `PATCH /cart-sessions/{id}/line-items/{lineId}` — Update a line item's quantity
+ * - `PATCH /cart-sessions/{id}/line-items/{line_id}` — Update a line item's quantity
  * - `POST /cart-sessions/{id}/add-ons` — Toggle an add-on on a cart session
  * - `POST /cart-sessions/{id}/discount-code` — Set or clear a cart discount code
  * - `POST /cart-sessions/{id}/contact` — Capture customer email + consent on a cart
@@ -1662,7 +1606,7 @@ export const cartSessionsRemoveLineItem = <
       { name: "x-api-key", type: "apiKey" },
       { scheme: "bearer", type: "http" },
     ],
-    url: "/cart-sessions/{id}/line-items/{lineId}",
+    url: "/cart-sessions/{id}/line-items/{line_id}",
     ...options,
   });
 
@@ -1678,7 +1622,7 @@ export const cartSessionsRemoveLineItem = <
  * - `POST /cart-sessions` — Create a cart session
  * - `GET /cart-sessions/{id}` — Retrieve a cart session
  * - `POST /cart-sessions/{id}/line-items` — Add a line item to a cart session
- * - `DELETE /cart-sessions/{id}/line-items/{lineId}` — Remove a line item from a cart session
+ * - `DELETE /cart-sessions/{id}/line-items/{line_id}` — Remove a line item from a cart session
  * - `POST /cart-sessions/{id}/add-ons` — Toggle an add-on on a cart session
  * - `POST /cart-sessions/{id}/discount-code` — Set or clear a cart discount code
  * - `POST /cart-sessions/{id}/contact` — Capture customer email + consent on a cart
@@ -1709,7 +1653,7 @@ export const cartSessionsUpdateLineItem = <
       { name: "x-api-key", type: "apiKey" },
       { scheme: "bearer", type: "http" },
     ],
-    url: "/cart-sessions/{id}/line-items/{lineId}",
+    url: "/cart-sessions/{id}/line-items/{line_id}",
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -1729,8 +1673,8 @@ export const cartSessionsUpdateLineItem = <
  * - `POST /cart-sessions` — Create a cart session
  * - `GET /cart-sessions/{id}` — Retrieve a cart session
  * - `POST /cart-sessions/{id}/line-items` — Add a line item to a cart session
- * - `PATCH /cart-sessions/{id}/line-items/{lineId}` — Update a line item's quantity
- * - `DELETE /cart-sessions/{id}/line-items/{lineId}` — Remove a line item from a cart session
+ * - `PATCH /cart-sessions/{id}/line-items/{line_id}` — Update a line item's quantity
+ * - `DELETE /cart-sessions/{id}/line-items/{line_id}` — Remove a line item from a cart session
  * - `POST /cart-sessions/{id}/discount-code` — Set or clear a cart discount code
  * - `POST /cart-sessions/{id}/contact` — Capture customer email + consent on a cart
  * - `POST /cart-sessions/{id}/convert` — Convert a cart session into a checkout session
@@ -1778,8 +1722,8 @@ export const cartSessionsToggleAddOn = <ThrowOnError extends boolean = false>(
  * - `POST /cart-sessions` — Create a cart session
  * - `GET /cart-sessions/{id}` — Retrieve a cart session
  * - `POST /cart-sessions/{id}/line-items` — Add a line item to a cart session
- * - `PATCH /cart-sessions/{id}/line-items/{lineId}` — Update a line item's quantity
- * - `DELETE /cart-sessions/{id}/line-items/{lineId}` — Remove a line item from a cart session
+ * - `PATCH /cart-sessions/{id}/line-items/{line_id}` — Update a line item's quantity
+ * - `DELETE /cart-sessions/{id}/line-items/{line_id}` — Remove a line item from a cart session
  * - `POST /cart-sessions/{id}/add-ons` — Toggle an add-on on a cart session
  * - `POST /cart-sessions/{id}/contact` — Capture customer email + consent on a cart
  * - `POST /cart-sessions/{id}/convert` — Convert a cart session into a checkout session
@@ -1829,8 +1773,8 @@ export const cartSessionsApplyDiscountCode = <
  * - `POST /cart-sessions` — Create a cart session
  * - `GET /cart-sessions/{id}` — Retrieve a cart session
  * - `POST /cart-sessions/{id}/line-items` — Add a line item to a cart session
- * - `PATCH /cart-sessions/{id}/line-items/{lineId}` — Update a line item's quantity
- * - `DELETE /cart-sessions/{id}/line-items/{lineId}` — Remove a line item from a cart session
+ * - `PATCH /cart-sessions/{id}/line-items/{line_id}` — Update a line item's quantity
+ * - `DELETE /cart-sessions/{id}/line-items/{line_id}` — Remove a line item from a cart session
  * - `POST /cart-sessions/{id}/add-ons` — Toggle an add-on on a cart session
  * - `POST /cart-sessions/{id}/discount-code` — Set or clear a cart discount code
  * - `POST /cart-sessions/{id}/convert` — Convert a cart session into a checkout session
@@ -1888,8 +1832,8 @@ export const cartSessionsSetContact = <ThrowOnError extends boolean = false>(
  * - `POST /cart-sessions` — Create a cart session
  * - `GET /cart-sessions/{id}` — Retrieve a cart session
  * - `POST /cart-sessions/{id}/line-items` — Add a line item to a cart session
- * - `PATCH /cart-sessions/{id}/line-items/{lineId}` — Update a line item's quantity
- * - `DELETE /cart-sessions/{id}/line-items/{lineId}` — Remove a line item from a cart session
+ * - `PATCH /cart-sessions/{id}/line-items/{line_id}` — Update a line item's quantity
+ * - `DELETE /cart-sessions/{id}/line-items/{line_id}` — Remove a line item from a cart session
  * - `POST /cart-sessions/{id}/add-ons` — Toggle an add-on on a cart session
  * - `POST /cart-sessions/{id}/discount-code` — Set or clear a cart discount code
  * - `POST /cart-sessions/{id}/contact` — Capture customer email + consent on a cart
@@ -1921,118 +1865,6 @@ export const cartSessionsConvert = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get managed Cart API key status
- *
- * Returns whether the authenticated merchant has managed RevKeen Cart publishable and secret keys. Existing key values are never returned.
- *
- * ---
- *
- * **Related endpoints**
- *
- * - `POST /cart-api-keys/ensure` — Ensure managed Cart API keys exist
- * - `POST /cart-api-keys/{kind}/rotate` — Rotate a managed Cart API key
- *
- * **Common errors**
- *
- * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
- * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
- */
-export const cartApiKeysStatus = <ThrowOnError extends boolean = false>(
-  options?: Options<CartApiKeysStatusData, ThrowOnError>,
-) =>
-  (options?.client ?? client).get<
-    CartApiKeysStatusResponses,
-    CartApiKeysStatusErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: "x-api-key", type: "apiKey" },
-      { scheme: "bearer", type: "http" },
-    ],
-    url: "/cart-api-keys/status",
-    ...options,
-  });
-
-/**
- * Ensure managed Cart API keys exist
- *
- * Creates any missing managed RevKeen Cart publishable and secret keys for the authenticated merchant. Newly created key values are returned once; existing secret values are never re-exposed.
- *
- * ---
- *
- * **Related endpoints**
- *
- * - `GET /cart-api-keys/status` — Get managed Cart API key status
- * - `POST /cart-api-keys/{kind}/rotate` — Rotate a managed Cart API key
- *
- * **Common errors**
- *
- * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
- * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
- *
- * **Idempotency**
- *
- * Pass an `Idempotency-Key` header (UUID v4 recommended) to make retries safe. Keys are valid for 24 hours; see [the idempotency guide](/docs/fundamentals/idempotency).
- */
-export const cartApiKeysEnsure = <ThrowOnError extends boolean = false>(
-  options?: Options<CartApiKeysEnsureData, ThrowOnError>,
-) =>
-  (options?.client ?? client).post<
-    CartApiKeysEnsureResponses,
-    CartApiKeysEnsureErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: "x-api-key", type: "apiKey" },
-      { scheme: "bearer", type: "http" },
-    ],
-    url: "/cart-api-keys/ensure",
-    ...options,
-  });
-
-/**
- * Rotate a managed Cart API key
- *
- * Rotates the managed RevKeen Cart publishable or secret key. The new key value is returned once; previous keys remain valid for the requested grace window.
- *
- * ---
- *
- * **Related endpoints**
- *
- * - `GET /cart-api-keys/status` — Get managed Cart API key status
- * - `POST /cart-api-keys/ensure` — Ensure managed Cart API keys exist
- *
- * **Common errors**
- *
- * - `400 invalid_request` — malformed payload or failed validation.
- * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
- * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
- *
- * **Idempotency**
- *
- * Pass an `Idempotency-Key` header (UUID v4 recommended) to make retries safe. Keys are valid for 24 hours; see [the idempotency guide](/docs/fundamentals/idempotency).
- */
-export const cartApiKeysRotate = <ThrowOnError extends boolean = false>(
-  options: Options<CartApiKeysRotateData, ThrowOnError>,
-) =>
-  (options.client ?? client).post<
-    CartApiKeysRotateResponses,
-    CartApiKeysRotateErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: "x-api-key", type: "apiKey" },
-      { scheme: "bearer", type: "http" },
-    ],
-    url: "/cart-api-keys/{kind}/rotate",
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-  });
-
-/**
  * List storefront products
  *
  * List active, cart-eligible products with browser-safe display data, active prices, and derived availability. Only products listed on the Storefront are returned (store_visibility visible, or scheduled and due). Intended for publishable-key storefront and CMS-picker use; never returns product metadata or internal fields.
@@ -2041,10 +1873,10 @@ export const cartApiKeysRotate = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `GET /storefront/products/{productId}` — Get a storefront product
+ * - `GET /storefront/products/{product_id}` — Get a storefront product
  * - `GET /storefront/origins` — List storefront origins
  * - `POST /storefront/origins` — Register a storefront origin
- * - `DELETE /storefront/origins/{originId}` — Remove a storefront origin
+ * - `DELETE /storefront/origins/{origin_id}` — Remove a storefront origin
  * - `GET /storefront/status` — Get storefront integration status
  *
  * **Common errors**
@@ -2084,7 +1916,7 @@ export const storefrontProductsList = <ThrowOnError extends boolean = false>(
  * - `GET /storefront/products` — List storefront products
  * - `GET /storefront/origins` — List storefront origins
  * - `POST /storefront/origins` — Register a storefront origin
- * - `DELETE /storefront/origins/{originId}` — Remove a storefront origin
+ * - `DELETE /storefront/origins/{origin_id}` — Remove a storefront origin
  * - `GET /storefront/status` — Get storefront integration status
  *
  * **Common errors**
@@ -2105,7 +1937,7 @@ export const storefrontProductsGet = <ThrowOnError extends boolean = false>(
       { name: "x-api-key", type: "apiKey" },
       { scheme: "bearer", type: "http" },
     ],
-    url: "/storefront/products/{productId}",
+    url: "/storefront/products/{product_id}",
     ...options,
   });
 
@@ -2119,9 +1951,9 @@ export const storefrontProductsGet = <ThrowOnError extends boolean = false>(
  * **Related endpoints**
  *
  * - `GET /storefront/products` — List storefront products
- * - `GET /storefront/products/{productId}` — Get a storefront product
+ * - `GET /storefront/products/{product_id}` — Get a storefront product
  * - `POST /storefront/origins` — Register a storefront origin
- * - `DELETE /storefront/origins/{originId}` — Remove a storefront origin
+ * - `DELETE /storefront/origins/{origin_id}` — Remove a storefront origin
  * - `GET /storefront/status` — Get storefront integration status
  *
  * **Common errors**
@@ -2159,9 +1991,9 @@ export const storefrontOriginsList = <ThrowOnError extends boolean = false>(
  * **Related endpoints**
  *
  * - `GET /storefront/products` — List storefront products
- * - `GET /storefront/products/{productId}` — Get a storefront product
+ * - `GET /storefront/products/{product_id}` — Get a storefront product
  * - `GET /storefront/origins` — List storefront origins
- * - `DELETE /storefront/origins/{originId}` — Remove a storefront origin
+ * - `DELETE /storefront/origins/{origin_id}` — Remove a storefront origin
  * - `GET /storefront/status` — Get storefront integration status
  *
  * **Common errors**
@@ -2205,7 +2037,7 @@ export const storefrontOriginsCreate = <ThrowOnError extends boolean = false>(
  * **Related endpoints**
  *
  * - `GET /storefront/products` — List storefront products
- * - `GET /storefront/products/{productId}` — Get a storefront product
+ * - `GET /storefront/products/{product_id}` — Get a storefront product
  * - `GET /storefront/origins` — List storefront origins
  * - `POST /storefront/origins` — Register a storefront origin
  * - `GET /storefront/status` — Get storefront integration status
@@ -2232,7 +2064,7 @@ export const storefrontOriginsDelete = <ThrowOnError extends boolean = false>(
       { name: "x-api-key", type: "apiKey" },
       { scheme: "bearer", type: "http" },
     ],
-    url: "/storefront/origins/{originId}",
+    url: "/storefront/origins/{origin_id}",
     ...options,
   });
 
@@ -2246,10 +2078,10 @@ export const storefrontOriginsDelete = <ThrowOnError extends boolean = false>(
  * **Related endpoints**
  *
  * - `GET /storefront/products` — List storefront products
- * - `GET /storefront/products/{productId}` — Get a storefront product
+ * - `GET /storefront/products/{product_id}` — Get a storefront product
  * - `GET /storefront/origins` — List storefront origins
  * - `POST /storefront/origins` — Register a storefront origin
- * - `DELETE /storefront/origins/{originId}` — Remove a storefront origin
+ * - `DELETE /storefront/origins/{origin_id}` — Remove a storefront origin
  *
  * **Common errors**
  *
@@ -2273,26 +2105,54 @@ export const storefrontStatusGet = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Get the current connection
+ *
+ * Returns the business the calling credential acts for, whether it is a test business, and the permissions the credential holds. Use it to check that an API key or a connected app works, and to label the connection.
+ *
+ * ---
+ *
+ * **Common errors**
+ *
+ * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
+ * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
+ */
+export const connectionGet = <ThrowOnError extends boolean = false>(
+  options?: Options<ConnectionGetData, ThrowOnError>,
+) =>
+  (options?.client ?? client).get<
+    ConnectionGetResponses,
+    ConnectionGetErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: "x-api-key", type: "apiKey" },
+      { scheme: "bearer", type: "http" },
+    ],
+    url: "/connection",
+    ...options,
+  });
+
+/**
  * Get customer billing state
  *
  * Return the Polar-shaped job snapshot for one customer: identity, active and recent subscriptions, and recent invoices with overdue flags. Use this instead of chaining customers_get + subscriptions_list + invoices_list.
+ *
+ * The snapshot includes subscriptions and invoices, so the key needs `customers:read`, `subscriptions:read` and `invoices:read`; a key missing any of them gets `403`.
  *
  * ---
  *
  * **Related endpoints**
  *
- * - `GET /customers/{customerId}/invoices` — List customer invoices
- * - `GET /customers/{customerId}/subscriptions` — List customer subscriptions
- * - `GET /customers/{customerId}/orders` — List customer orders
- * - `GET /customers/{customerId}/payments` — List customer payments
- * - `PUT /customers/external/batch` — Batch upsert customers by external ID
  * - `POST /customers` — Create a new customer
  * - `GET /customers` — List customers
  * - `GET /customers/{id}` — Get customer by ID
+ * - `PATCH /customers/{id}` — Update customer details
+ * - `GET /customers/{id}/payment-methods` — Get customer payment methods
  *
  * **Common errors**
  *
  * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
+ * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
  * - `404 resource_missing` — the referenced resource does not exist or is not visible to your key.
  */
 export const customerStateGet = <ThrowOnError extends boolean = false>(
@@ -2321,13 +2181,10 @@ export const customerStateGet = <ThrowOnError extends boolean = false>(
  * **Related endpoints**
  *
  * - `GET /customers/{id}/state` — Get customer billing state
- * - `GET /customers/{customerId}/invoices` — List customer invoices
- * - `GET /customers/{customerId}/subscriptions` — List customer subscriptions
- * - `GET /customers/{customerId}/orders` — List customer orders
- * - `GET /customers/{customerId}/payments` — List customer payments
- * - `PUT /customers/external/batch` — Batch upsert customers by external ID
  * - `POST /customers` — Create a new customer
  * - `GET /customers/{id}` — Get customer by ID
+ * - `PATCH /customers/{id}` — Update customer details
+ * - `GET /customers/{id}/payment-methods` — Get customer payment methods
  *
  * **Common errors**
  *
@@ -2363,13 +2220,10 @@ export const customersList = <ThrowOnError extends boolean = false>(
  * **Related endpoints**
  *
  * - `GET /customers/{id}/state` — Get customer billing state
- * - `GET /customers/{customerId}/invoices` — List customer invoices
- * - `GET /customers/{customerId}/subscriptions` — List customer subscriptions
- * - `GET /customers/{customerId}/orders` — List customer orders
- * - `GET /customers/{customerId}/payments` — List customer payments
- * - `PUT /customers/external/batch` — Batch upsert customers by external ID
  * - `GET /customers` — List customers
  * - `GET /customers/{id}` — Get customer by ID
+ * - `PATCH /customers/{id}` — Update customer details
+ * - `GET /customers/{id}/payment-methods` — Get customer payment methods
  *
  * **Common errors**
  *
@@ -2411,13 +2265,10 @@ export const customersCreate = <ThrowOnError extends boolean = false>(
  * **Related endpoints**
  *
  * - `GET /customers/{id}/state` — Get customer billing state
- * - `GET /customers/{customerId}/invoices` — List customer invoices
- * - `GET /customers/{customerId}/subscriptions` — List customer subscriptions
- * - `GET /customers/{customerId}/orders` — List customer orders
- * - `GET /customers/{customerId}/payments` — List customer payments
- * - `PUT /customers/external/batch` — Batch upsert customers by external ID
  * - `POST /customers` — Create a new customer
  * - `GET /customers` — List customers
+ * - `PATCH /customers/{id}` — Update customer details
+ * - `GET /customers/{id}/payment-methods` — Get customer payment methods
  *
  * **Common errors**
  *
@@ -2450,13 +2301,10 @@ export const customersGet = <ThrowOnError extends boolean = false>(
  * **Related endpoints**
  *
  * - `GET /customers/{id}/state` — Get customer billing state
- * - `GET /customers/{customerId}/invoices` — List customer invoices
- * - `GET /customers/{customerId}/subscriptions` — List customer subscriptions
- * - `GET /customers/{customerId}/orders` — List customer orders
- * - `GET /customers/{customerId}/payments` — List customer payments
- * - `PUT /customers/external/batch` — Batch upsert customers by external ID
  * - `POST /customers` — Create a new customer
  * - `GET /customers` — List customers
+ * - `GET /customers/{id}` — Get customer by ID
+ * - `GET /customers/{id}/payment-methods` — Get customer payment methods
  *
  * **Common errors**
  *
@@ -2490,88 +2338,6 @@ export const customersUpdate = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Get customer payment rail availability
- *
- * Return per-rail availability for a customer, including mandate state and last successful rail usage.
- *
- * ---
- *
- * **Related endpoints**
- *
- * - `GET /customers/{id}/state` — Get customer billing state
- * - `GET /customers/{customerId}/invoices` — List customer invoices
- * - `GET /customers/{customerId}/subscriptions` — List customer subscriptions
- * - `GET /customers/{customerId}/orders` — List customer orders
- * - `GET /customers/{customerId}/payments` — List customer payments
- * - `PUT /customers/external/batch` — Batch upsert customers by external ID
- * - `POST /customers` — Create a new customer
- * - `GET /customers` — List customers
- *
- * **Common errors**
- *
- * - `400 invalid_request` — malformed payload or failed validation.
- * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
- * - `404 resource_missing` — the referenced resource does not exist or is not visible to your key.
- */
-export const customersPaymentRailsGet = <ThrowOnError extends boolean = false>(
-  options: Options<CustomersPaymentRailsGetData, ThrowOnError>,
-) =>
-  (options.client ?? client).get<
-    CustomersPaymentRailsGetResponses,
-    CustomersPaymentRailsGetErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: "x-api-key", type: "apiKey" },
-      { scheme: "bearer", type: "http" },
-    ],
-    url: "/customers/{id}/payment-rails",
-    ...options,
-  });
-
-/**
- * Get preferred payment rails
- *
- * Return smart-pick rail recommendations with customer history, mandate state, and margin-aware reasoning.
- *
- * ---
- *
- * **Related endpoints**
- *
- * - `GET /customers/{id}/state` — Get customer billing state
- * - `GET /customers/{customerId}/invoices` — List customer invoices
- * - `GET /customers/{customerId}/subscriptions` — List customer subscriptions
- * - `GET /customers/{customerId}/orders` — List customer orders
- * - `GET /customers/{customerId}/payments` — List customer payments
- * - `PUT /customers/external/batch` — Batch upsert customers by external ID
- * - `POST /customers` — Create a new customer
- * - `GET /customers` — List customers
- *
- * **Common errors**
- *
- * - `400 invalid_request` — malformed payload or failed validation.
- * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
- * - `404 resource_missing` — the referenced resource does not exist or is not visible to your key.
- */
-export const customersPreferredRailsGet = <
-  ThrowOnError extends boolean = false,
->(
-  options: Options<CustomersPreferredRailsGetData, ThrowOnError>,
-) =>
-  (options.client ?? client).get<
-    CustomersPreferredRailsGetResponses,
-    CustomersPreferredRailsGetErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: "x-api-key", type: "apiKey" },
-      { scheme: "bearer", type: "http" },
-    ],
-    url: "/customers/{id}/preferred-rails",
-    ...options,
-  });
-
-/**
  * Get customer payment methods
  *
  * Retrieve all payment methods for a customer
@@ -2581,13 +2347,10 @@ export const customersPreferredRailsGet = <
  * **Related endpoints**
  *
  * - `GET /customers/{id}/state` — Get customer billing state
- * - `GET /customers/{customerId}/invoices` — List customer invoices
- * - `GET /customers/{customerId}/subscriptions` — List customer subscriptions
- * - `GET /customers/{customerId}/orders` — List customer orders
- * - `GET /customers/{customerId}/payments` — List customer payments
- * - `PUT /customers/external/batch` — Batch upsert customers by external ID
  * - `POST /customers` — Create a new customer
  * - `GET /customers` — List customers
+ * - `GET /customers/{id}` — Get customer by ID
+ * - `PATCH /customers/{id}` — Update customer details
  *
  * **Common errors**
  *
@@ -2630,11 +2393,11 @@ export const customersPaymentMethodsList = <
  * - `POST /subscriptions` — Create a new subscription
  * - `GET /subscriptions/{id}` — Get subscription by ID
  * - `PATCH /subscriptions/{id}` — Update subscription details
- * - `DELETE /subscriptions/{id}` — Delete subscription
  * - `POST /subscriptions/{id}/change-plan` — Change subscription plan
  * - `POST /subscriptions/{id}/preview-change-plan` — Preview a plan change
- * - `POST /subscriptions/{id}/change-quantity` — Change subscription quantity
- * - `POST /subscriptions/{id}/preview-renewal` — Preview subscription renewal
+ * - `POST /subscriptions/{id}/pause` — Pause subscription
+ * - `POST /subscriptions/{id}/resume` — Resume subscription
+ * - `POST /subscriptions/{id}/cancel` — Cancel subscription
  *
  * **Common errors**
  *
@@ -2666,7 +2429,7 @@ export const subscriptionsList = <ThrowOnError extends boolean = false>(
  *
  * Create a new subscription for a customer.
  *
- * **The first period is billed at creation**, at the price's amount for the quantity. On card the saved `paymentMethodId` is charged straight away (it is required unless the subscription starts in a trial). On Direct Debit the first collection is scheduled with advance notice, typically 5–7 working days after creation. With a trial, nothing is billed until the trial ends.
+ * **The first period is billed at creation**, at the price's amount for the quantity. On card the saved `paymentMethodId` is charged straight away (it is required unless the subscription starts in a trial). On Direct Debit the first collection is scheduled with advance notice, typically 5–7 working days after creation. With a trial, nothing is billed until the trial ends. A trial starts from `trialEnd`, from `trial_period_days`, or, when the request names neither, from the price's own `trial_period_days`; send `trial_period_days: 0` to start without the price's trial. `trialEnd` and `trial_period_days` cannot be combined (400 `trial_conflict`).
  *
  * Set `paymentRail: direct_debit` with an active `mandateId` to create a Direct Debit subscription (GBP only). This needs a signed-in team member or an OAuth app; API keys are refused with 403.
  *
@@ -2677,11 +2440,11 @@ export const subscriptionsList = <ThrowOnError extends boolean = false>(
  * - `GET /subscriptions` — List subscriptions
  * - `GET /subscriptions/{id}` — Get subscription by ID
  * - `PATCH /subscriptions/{id}` — Update subscription details
- * - `DELETE /subscriptions/{id}` — Delete subscription
  * - `POST /subscriptions/{id}/change-plan` — Change subscription plan
  * - `POST /subscriptions/{id}/preview-change-plan` — Preview a plan change
- * - `POST /subscriptions/{id}/change-quantity` — Change subscription quantity
- * - `POST /subscriptions/{id}/preview-renewal` — Preview subscription renewal
+ * - `POST /subscriptions/{id}/pause` — Pause subscription
+ * - `POST /subscriptions/{id}/resume` — Resume subscription
+ * - `POST /subscriptions/{id}/cancel` — Cancel subscription
  *
  * **Common errors**
  *
@@ -2727,11 +2490,11 @@ export const subscriptionsCreate = <ThrowOnError extends boolean = false>(
  * - `POST /subscriptions` — Create a new subscription
  * - `GET /subscriptions` — List subscriptions
  * - `PATCH /subscriptions/{id}` — Update subscription details
- * - `DELETE /subscriptions/{id}` — Delete subscription
  * - `POST /subscriptions/{id}/change-plan` — Change subscription plan
  * - `POST /subscriptions/{id}/preview-change-plan` — Preview a plan change
- * - `POST /subscriptions/{id}/change-quantity` — Change subscription quantity
- * - `POST /subscriptions/{id}/preview-renewal` — Preview subscription renewal
+ * - `POST /subscriptions/{id}/pause` — Pause subscription
+ * - `POST /subscriptions/{id}/resume` — Resume subscription
+ * - `POST /subscriptions/{id}/cancel` — Cancel subscription
  *
  * **Common errors**
  *
@@ -2768,11 +2531,11 @@ export const subscriptionsGet = <ThrowOnError extends boolean = false>(
  * - `POST /subscriptions` — Create a new subscription
  * - `GET /subscriptions` — List subscriptions
  * - `GET /subscriptions/{id}` — Get subscription by ID
- * - `DELETE /subscriptions/{id}` — Delete subscription
  * - `POST /subscriptions/{id}/change-plan` — Change subscription plan
  * - `POST /subscriptions/{id}/preview-change-plan` — Preview a plan change
- * - `POST /subscriptions/{id}/change-quantity` — Change subscription quantity
- * - `POST /subscriptions/{id}/preview-renewal` — Preview subscription renewal
+ * - `POST /subscriptions/{id}/pause` — Pause subscription
+ * - `POST /subscriptions/{id}/resume` — Resume subscription
+ * - `POST /subscriptions/{id}/cancel` — Cancel subscription
  *
  * **Common errors**
  *
@@ -2809,7 +2572,7 @@ export const subscriptionsUpdate = <ThrowOnError extends boolean = false>(
  *
  * Move an `active`, `trialing` or `past_due` subscription to another recurring price, from now.
  *
- * **Nothing is charged when the plan changes.** With `prorationBehavior` `next_invoice` (the default, and what `invoice_immediately` means here), the difference for the rest of the current period is added to the next renewal invoice, or credited there for a downgrade. Two changes before a renewal are netted. With `none` the plan changes and no proration is added. The renewal amount becomes the new price times the subscription's quantity.
+ * **Nothing is charged when the plan changes.** With `prorationBehavior` `next_invoice` (the default, and what `invoice_immediately` means here on versions up to `2026-05-01`; from `RevKeen-Version` `2026-11-02` it means charge the card now, which is not available through the API: `403 charge_now_requires_interactive_session` on a card subscription, `400 charge_now_card_only` otherwise), the difference for the rest of the current period is added to the next renewal invoice, or credited there for a downgrade. Two changes before a renewal are netted. With `none` the plan changes and no proration is added. The renewal amount becomes the new price times the subscription's quantity.
  *
  * The new price must bill on the subscription's own interval and in its currency (`interval_mismatch`, `currency_mismatch`), and must have an amount above zero (`price_amount_missing`). See the figures first with `POST /v2/subscriptions/{id}/preview-change-plan`, which uses the same calculation.
  *
@@ -2825,10 +2588,10 @@ export const subscriptionsUpdate = <ThrowOnError extends boolean = false>(
  * - `GET /subscriptions` — List subscriptions
  * - `GET /subscriptions/{id}` — Get subscription by ID
  * - `PATCH /subscriptions/{id}` — Update subscription details
- * - `DELETE /subscriptions/{id}` — Delete subscription
  * - `POST /subscriptions/{id}/preview-change-plan` — Preview a plan change
- * - `POST /subscriptions/{id}/change-quantity` — Change subscription quantity
- * - `POST /subscriptions/{id}/preview-renewal` — Preview subscription renewal
+ * - `POST /subscriptions/{id}/pause` — Pause subscription
+ * - `POST /subscriptions/{id}/resume` — Resume subscription
+ * - `POST /subscriptions/{id}/cancel` — Cancel subscription
  *
  * **Common errors**
  *
@@ -2880,10 +2643,10 @@ export const subscriptionsChangePlan = <ThrowOnError extends boolean = false>(
  * - `GET /subscriptions` — List subscriptions
  * - `GET /subscriptions/{id}` — Get subscription by ID
  * - `PATCH /subscriptions/{id}` — Update subscription details
- * - `DELETE /subscriptions/{id}` — Delete subscription
  * - `POST /subscriptions/{id}/change-plan` — Change subscription plan
- * - `POST /subscriptions/{id}/change-quantity` — Change subscription quantity
- * - `POST /subscriptions/{id}/preview-renewal` — Preview subscription renewal
+ * - `POST /subscriptions/{id}/pause` — Pause subscription
+ * - `POST /subscriptions/{id}/resume` — Resume subscription
+ * - `POST /subscriptions/{id}/cancel` — Cancel subscription
  *
  * **Common errors**
  *
@@ -2942,10 +2705,10 @@ export const subscriptionsPreviewChangePlan = <
  * - `GET /subscriptions` — List subscriptions
  * - `GET /subscriptions/{id}` — Get subscription by ID
  * - `PATCH /subscriptions/{id}` — Update subscription details
- * - `DELETE /subscriptions/{id}` — Delete subscription
  * - `POST /subscriptions/{id}/change-plan` — Change subscription plan
  * - `POST /subscriptions/{id}/preview-change-plan` — Preview a plan change
- * - `POST /subscriptions/{id}/change-quantity` — Change subscription quantity
+ * - `POST /subscriptions/{id}/resume` — Resume subscription
+ * - `POST /subscriptions/{id}/cancel` — Cancel subscription
  *
  * **Common errors**
  *
@@ -3002,10 +2765,10 @@ export const subscriptionsPause = <ThrowOnError extends boolean = false>(
  * - `GET /subscriptions` — List subscriptions
  * - `GET /subscriptions/{id}` — Get subscription by ID
  * - `PATCH /subscriptions/{id}` — Update subscription details
- * - `DELETE /subscriptions/{id}` — Delete subscription
  * - `POST /subscriptions/{id}/change-plan` — Change subscription plan
  * - `POST /subscriptions/{id}/preview-change-plan` — Preview a plan change
- * - `POST /subscriptions/{id}/change-quantity` — Change subscription quantity
+ * - `POST /subscriptions/{id}/pause` — Pause subscription
+ * - `POST /subscriptions/{id}/cancel` — Cancel subscription
  *
  * **Common errors**
  *
@@ -3053,10 +2816,10 @@ export const subscriptionsResume = <ThrowOnError extends boolean = false>(
  * - `GET /subscriptions` — List subscriptions
  * - `GET /subscriptions/{id}` — Get subscription by ID
  * - `PATCH /subscriptions/{id}` — Update subscription details
- * - `DELETE /subscriptions/{id}` — Delete subscription
  * - `POST /subscriptions/{id}/change-plan` — Change subscription plan
  * - `POST /subscriptions/{id}/preview-change-plan` — Preview a plan change
- * - `POST /subscriptions/{id}/change-quantity` — Change subscription quantity
+ * - `POST /subscriptions/{id}/pause` — Pause subscription
+ * - `POST /subscriptions/{id}/resume` — Resume subscription
  *
  * **Common errors**
  *
@@ -3089,82 +2852,33 @@ export const subscriptionsCancel = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * MRR Summary
+ * Campaign report
  *
- * Get Monthly Recurring Revenue metrics and growth
+ * Visits, sales and revenue for each campaign, identified by the `utm_source`, `utm_medium` and `utm_campaign` of your links. Visits are dated by when the link was opened, sales by when the order was paid. A renewal counts towards the campaign of the sale that started the subscription.
+ *
+ * **Required scope:** `analytics:read`
  *
  * ---
- *
- * **Related endpoints**
- *
- * - `GET /analytics/revenue/time-series` — Revenue Time Series
- * - `GET /analytics/invoices/ar-aging` — A/R Aging Report
- * - `GET /analytics/collections/dso` — Days Sales Outstanding
- * - `GET /analytics/customers/ltv` — Customer LTV
- * - `GET /analytics/customers/{customerId}` — Customer Analytics
- * - `GET /analytics/payment-links/conversion` — Payment Link Conversion
- * - `GET /analytics/checkout/funnel` — Checkout Funnel Analytics
- * - `GET /analytics/checkout/abandonment/summary` — Abandonment Alert Summary
  *
  * **Common errors**
  *
  * - `400 invalid_request` — malformed payload or failed validation.
+ * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
+ * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
  */
-export const analyticsRevenueMrrSummary = <
-  ThrowOnError extends boolean = false,
->(
-  options?: Options<AnalyticsRevenueMrrSummaryData, ThrowOnError>,
+export const analyticsCampaignsReport = <ThrowOnError extends boolean = false>(
+  options?: Options<AnalyticsCampaignsReportData, ThrowOnError>,
 ) =>
   (options?.client ?? client).get<
-    AnalyticsRevenueMrrSummaryResponses,
-    AnalyticsRevenueMrrSummaryErrors,
+    AnalyticsCampaignsReportResponses,
+    AnalyticsCampaignsReportErrors,
     ThrowOnError
   >({
     security: [
       { name: "x-api-key", type: "apiKey" },
       { scheme: "bearer", type: "http" },
     ],
-    url: "/analytics/revenue/mrr-summary",
-    ...options,
-  });
-
-/**
- * Revenue Time Series
- *
- * Get revenue data over time with configurable granularity
- *
- * ---
- *
- * **Related endpoints**
- *
- * - `GET /analytics/revenue/mrr-summary` — MRR Summary
- * - `GET /analytics/invoices/ar-aging` — A/R Aging Report
- * - `GET /analytics/collections/dso` — Days Sales Outstanding
- * - `GET /analytics/customers/ltv` — Customer LTV
- * - `GET /analytics/customers/{customerId}` — Customer Analytics
- * - `GET /analytics/payment-links/conversion` — Payment Link Conversion
- * - `GET /analytics/checkout/funnel` — Checkout Funnel Analytics
- * - `GET /analytics/checkout/abandonment/summary` — Abandonment Alert Summary
- *
- * **Common errors**
- *
- * - `400 invalid_request` — malformed payload or failed validation.
- */
-export const analyticsRevenueTimeSeries = <
-  ThrowOnError extends boolean = false,
->(
-  options: Options<AnalyticsRevenueTimeSeriesData, ThrowOnError>,
-) =>
-  (options.client ?? client).get<
-    AnalyticsRevenueTimeSeriesResponses,
-    AnalyticsRevenueTimeSeriesErrors,
-    ThrowOnError
-  >({
-    security: [
-      { name: "x-api-key", type: "apiKey" },
-      { scheme: "bearer", type: "http" },
-    ],
-    url: "/analytics/revenue/time-series",
+    url: "/analytics/campaigns",
     ...options,
   });
 
@@ -3222,6 +2936,7 @@ export const refundsList = <ThrowOnError extends boolean = false>(
  * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
  * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
  * - `404 resource_missing` — the referenced resource does not exist or is not visible to your key.
+ * - `409 conflict` — Idempotency-Key collision with a different body, or a concurrent state-transition conflict.
  *
  * **Idempotency**
  *
@@ -3250,7 +2965,7 @@ export const refundsCreate = <ThrowOnError extends boolean = false>(
 /**
  * Get refund by ID
  *
- * Retrieve a single refund by its public ID (ref_xxx) or internal UUID.
+ * Retrieve a single refund by its public ID (txn_xxx, or pay_xxx for refunds created before 4 December 2026) or internal UUID.
  *
  * ---
  *
@@ -3293,8 +3008,6 @@ export const refundsGet = <ThrowOnError extends boolean = false>(
  * - `POST /credit_notes` — Create a credit note
  * - `GET /credit_notes/{id}` — Get credit note by ID
  * - `POST /credit_notes/{id}/void` — Void a credit note
- * - `GET /credit_notes/invoice/{invoice_id}/eligibility` — Check credit note eligibility for an invoice
- * - `GET /credit_notes/transaction/{transaction_id}/reversal-eligibility` — Check reversal eligibility for a transaction
  * - `GET /credit_notes/{id}/lines` — List line items on a credit note
  * - `POST /credit_notes/preview` — Preview a credit note without creating it
  *
@@ -3332,8 +3045,6 @@ export const creditNotesList = <ThrowOnError extends boolean = false>(
  * - `GET /credit_notes` — List credit notes
  * - `GET /credit_notes/{id}` — Get credit note by ID
  * - `POST /credit_notes/{id}/void` — Void a credit note
- * - `GET /credit_notes/invoice/{invoice_id}/eligibility` — Check credit note eligibility for an invoice
- * - `GET /credit_notes/transaction/{transaction_id}/reversal-eligibility` — Check reversal eligibility for a transaction
  * - `GET /credit_notes/{id}/lines` — List line items on a credit note
  * - `POST /credit_notes/preview` — Preview a credit note without creating it
  *
@@ -3377,8 +3088,6 @@ export const creditNotesCreate = <ThrowOnError extends boolean = false>(
  * - `GET /credit_notes` — List credit notes
  * - `POST /credit_notes` — Create a credit note
  * - `POST /credit_notes/{id}/void` — Void a credit note
- * - `GET /credit_notes/invoice/{invoice_id}/eligibility` — Check credit note eligibility for an invoice
- * - `GET /credit_notes/transaction/{transaction_id}/reversal-eligibility` — Check reversal eligibility for a transaction
  * - `GET /credit_notes/{id}/lines` — List line items on a credit note
  * - `POST /credit_notes/preview` — Preview a credit note without creating it
  *
@@ -3413,8 +3122,6 @@ export const creditNotesGet = <ThrowOnError extends boolean = false>(
  * - `GET /credit_notes` — List credit notes
  * - `POST /credit_notes` — Create a credit note
  * - `GET /credit_notes/{id}` — Get credit note by ID
- * - `GET /credit_notes/invoice/{invoice_id}/eligibility` — Check credit note eligibility for an invoice
- * - `GET /credit_notes/transaction/{transaction_id}/reversal-eligibility` — Check reversal eligibility for a transaction
  * - `GET /credit_notes/{id}/lines` — List line items on a credit note
  * - `POST /credit_notes/preview` — Preview a credit note without creating it
  *
@@ -3455,8 +3162,6 @@ export const creditNotesVoid = <ThrowOnError extends boolean = false>(
  * - `POST /credit_notes` — Create a credit note
  * - `GET /credit_notes/{id}` — Get credit note by ID
  * - `POST /credit_notes/{id}/void` — Void a credit note
- * - `GET /credit_notes/invoice/{invoice_id}/eligibility` — Check credit note eligibility for an invoice
- * - `GET /credit_notes/transaction/{transaction_id}/reversal-eligibility` — Check reversal eligibility for a transaction
  * - `POST /credit_notes/preview` — Preview a credit note without creating it
  *
  * **Common errors**
@@ -3495,8 +3200,6 @@ export const creditNotesListLines = <ThrowOnError extends boolean = false>(
  * - `POST /credit_notes` — Create a credit note
  * - `GET /credit_notes/{id}` — Get credit note by ID
  * - `POST /credit_notes/{id}/void` — Void a credit note
- * - `GET /credit_notes/invoice/{invoice_id}/eligibility` — Check credit note eligibility for an invoice
- * - `GET /credit_notes/transaction/{transaction_id}/reversal-eligibility` — Check reversal eligibility for a transaction
  * - `GET /credit_notes/{id}/lines` — List line items on a credit note
  *
  * **Common errors**
@@ -3884,12 +3587,6 @@ export const paymentLinksArchive = <ThrowOnError extends boolean = false>(
  *
  * ---
  *
- * **Related endpoints**
- *
- * - `POST /billing/preview` — Generate billing schedule preview
- * - `GET /billing/intervals` — Get billing intervals
- * - `GET /billing/anchor-rules` — Get billing anchor rules
- *
  * **Common errors**
  *
  * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
@@ -4126,10 +3823,6 @@ export const pricesUpdate = <ThrowOnError extends boolean = false>(
  * - `GET /meters/{id}/quantities` — Get meter quantities
  * - `GET /meters/{id}` — Get a meter
  * - `PATCH /meters/{id}` — Update a meter
- * - `POST /meters/{meterId}/prices` — Create a meter price
- * - `GET /meters/{meterId}/prices` — List meter prices
- * - `PATCH /meters/{meterId}/prices/{priceId}` — Update a meter price
- * - `POST /meters/{meterId}/prices/{priceId}/deactivate` — Deactivate a meter price
  *
  * **Common errors**
  *
@@ -4165,10 +3858,6 @@ export const metersList = <ThrowOnError extends boolean = false>(
  * - `GET /meters/{id}/quantities` — Get meter quantities
  * - `GET /meters/{id}` — Get a meter
  * - `PATCH /meters/{id}` — Update a meter
- * - `POST /meters/{meterId}/prices` — Create a meter price
- * - `GET /meters/{meterId}/prices` — List meter prices
- * - `PATCH /meters/{meterId}/prices/{priceId}` — Update a meter price
- * - `POST /meters/{meterId}/prices/{priceId}/deactivate` — Deactivate a meter price
  *
  * **Common errors**
  *
@@ -4209,10 +3898,6 @@ export const metersCreate = <ThrowOnError extends boolean = false>(
  * - `POST /meters` — Create a meter
  * - `GET /meters/{id}` — Get a meter
  * - `PATCH /meters/{id}` — Update a meter
- * - `POST /meters/{meterId}/prices` — Create a meter price
- * - `GET /meters/{meterId}/prices` — List meter prices
- * - `PATCH /meters/{meterId}/prices/{priceId}` — Update a meter price
- * - `POST /meters/{meterId}/prices/{priceId}/deactivate` — Deactivate a meter price
  *
  * **Common errors**
  *
@@ -4246,10 +3931,6 @@ export const metersQuantities = <ThrowOnError extends boolean = false>(
  * - `POST /meters` — Create a meter
  * - `GET /meters/{id}/quantities` — Get meter quantities
  * - `PATCH /meters/{id}` — Update a meter
- * - `POST /meters/{meterId}/prices` — Create a meter price
- * - `GET /meters/{meterId}/prices` — List meter prices
- * - `PATCH /meters/{meterId}/prices/{priceId}` — Update a meter price
- * - `POST /meters/{meterId}/prices/{priceId}/deactivate` — Deactivate a meter price
  *
  * **Common errors**
  *
@@ -4282,10 +3963,6 @@ export const metersGet = <ThrowOnError extends boolean = false>(
  * - `POST /meters` — Create a meter
  * - `GET /meters/{id}/quantities` — Get meter quantities
  * - `GET /meters/{id}` — Get a meter
- * - `POST /meters/{meterId}/prices` — Create a meter price
- * - `GET /meters/{meterId}/prices` — List meter prices
- * - `PATCH /meters/{meterId}/prices/{priceId}` — Update a meter price
- * - `POST /meters/{meterId}/prices/{priceId}/deactivate` — Deactivate a meter price
  *
  * **Common errors**
  *
@@ -4342,6 +4019,84 @@ export const invoiceLineItemsListUsageEvents = <
   >({
     security: [{ name: "x-api-key", type: "apiKey" }],
     url: "/invoice-line-items/{id}/usage-events",
+    ...options,
+  });
+
+/**
+ * List orders
+ *
+ * List the authenticated merchant's orders (sales from every channel), newest first.
+ *
+ * `starting_after` and `ending_before` are mutually exclusive: supply at most one. Sending both is rejected with 400 `parameter_invalid`. A cursor must name an order of the authenticated merchant; an unknown id is rejected with 400 `resource_missing`.
+ *
+ * **Pagination**
+ *
+ * Cursor-based: `limit` (default 20, max 100) with `starting_after` or `ending_before`. The response carries `has_more`.
+ *
+ * Available from API version `2026-12-10`: send `RevKeen-Version: 2026-12-10`. On an earlier version this operation answers 404 `resource_not_found`.
+ *
+ * ---
+ *
+ * **Related endpoints**
+ *
+ * - `GET /orders/{id}` — Retrieve an order
+ *
+ * **Common errors**
+ *
+ * - `400 invalid_request` — malformed payload or failed validation.
+ * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
+ * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
+ * - `404 resource_missing` — the referenced resource does not exist or is not visible to your key.
+ */
+export const ordersList = <ThrowOnError extends boolean = false>(
+  options?: Options<OrdersListData, ThrowOnError>,
+) =>
+  (options?.client ?? client).get<
+    OrdersListResponses,
+    OrdersListErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: "x-api-key", type: "apiKey" },
+      { scheme: "bearer", type: "http" },
+    ],
+    url: "/orders",
+    ...options,
+  });
+
+/**
+ * Retrieve an order
+ *
+ * Retrieve one of the authenticated merchant's orders, with its lines, by its `ord_…` id or uuid. A fulfillment id (`ORD-…`) is not an order id and is rejected with 400.
+ *
+ * Available from API version `2026-12-10`: send `RevKeen-Version: 2026-12-10`. On an earlier version this operation answers 404 `resource_not_found`.
+ *
+ * ---
+ *
+ * **Related endpoints**
+ *
+ * - `GET /orders` — List orders
+ *
+ * **Common errors**
+ *
+ * - `400 invalid_request` — malformed payload or failed validation.
+ * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
+ * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
+ * - `404 resource_missing` — the referenced resource does not exist or is not visible to your key.
+ */
+export const ordersGet = <ThrowOnError extends boolean = false>(
+  options: Options<OrdersGetData, ThrowOnError>,
+) =>
+  (options.client ?? client).get<
+    OrdersGetResponses,
+    OrdersGetErrors,
+    ThrowOnError
+  >({
+    security: [
+      { name: "x-api-key", type: "apiKey" },
+      { scheme: "bearer", type: "http" },
+    ],
+    url: "/orders/{id}",
     ...options,
   });
 
@@ -4479,6 +4234,7 @@ export const webhookEndpointsList = <ThrowOnError extends boolean = false>(
  *
  * - `400 invalid_request` — malformed payload or failed validation.
  * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
+ * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
  * - `409 conflict` — Idempotency-Key collision with a different body, or a concurrent state-transition conflict.
  *
  * **Idempotency**
@@ -4603,6 +4359,7 @@ export const webhookEndpointsGet = <ThrowOnError extends boolean = false>(
  *
  * - `400 invalid_request` — malformed payload or failed validation.
  * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
+ * - `403 authorization_error` — the caller is identified but the action is denied. Codes include `insufficient_permissions`, `ip_not_allowed`, `merchant_mismatch`, and `origin_not_allowed`.
  * - `404 resource_missing` — the referenced resource does not exist or is not visible to your key.
  *
  * **Idempotency**
@@ -4722,7 +4479,7 @@ export const webhookEndpointsRedeliver = <ThrowOnError extends boolean = false>(
 /**
  * List webhook deliveries
  *
- * List individual webhook delivery attempts across all endpoints for the authenticated merchant. Use filters to scope to a specific endpoint, a specific event, or a specific delivery status. Results are returned in reverse chronological order.
+ * List individual webhook delivery attempts across all endpoints for the authenticated merchant. Use filters to scope to a specific endpoint, a specific event, or a specific delivery status. Results are returned in reverse chronological order. A cursor (`starting_after`, `ending_before`) must name a delivery of the authenticated merchant; an unknown id is rejected with 400 `resource_missing`.
  *
  * ---
  *
@@ -4733,6 +4490,7 @@ export const webhookEndpointsRedeliver = <ThrowOnError extends boolean = false>(
  *
  * **Common errors**
  *
+ * - `400 invalid_request` — malformed payload or failed validation.
  * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
  *
  * **Pagination**
@@ -4790,7 +4548,7 @@ export const webhookDeliveriesGet = <ThrowOnError extends boolean = false>(
 /**
  * Retry a webhook delivery
  *
- * Queue an immediate retry of this delivery. The delivery is marked `pending`, its attempt count is reset to 0 and `next_retry_at` is set to now, and it is queued for delivery at once. Calling retry on an already-pending delivery queues it again. Failed and dead-lettered deliveries can be retried; a delivery that already succeeded cannot (409 `already_succeeded`).
+ * Queue an immediate retry of this delivery. The delivery is marked `pending`, its attempt count is reset to 0 and `next_retry_at` is set to now, and it is queued for delivery at once. Calling retry on an already-pending delivery queues it again. Failed and dead-lettered deliveries can be retried; a delivery that already succeeded cannot (409 `already_succeeded`), and neither can one whose endpoint is disabled (409 `endpoint_disabled`).
  *
  * ---
  *
@@ -5382,9 +5140,11 @@ export const customerPortalMandatesReauthorizeVerifyOtp = <
 /**
  * List a customer's meter usage
  *
- * Returns per-meter aggregates for a single customer. Requires a `customer_id` query parameter. For each meter the merchant has defined, the response includes the aggregate quantity (applying the meter's native aggregation function), the event count, and the most recent event timestamp.
+ * Returns a customer's usage on each of your meters. Each quantity uses the meter's own aggregation, so a `max` meter returns its highest reading and a `count_unique` meter its distinct values.
  *
- * Use this to render a customer's current consumption snapshot in your own UI — for example, a usage dashboard showing "4,820 / 10,000 requests this period".
+ * Send `start_time` and `end_time` for a time range, such as the customer's billing period. Without them the quantities cover all usage ever received. Archived meters are left out unless you set `include_archived=true` or name one with `meter_id`.
+ *
+ * For usage against an allowance in the current billing period, use `GET /v2/usage/balance`.
  *
  * ---
  *
@@ -5420,7 +5180,9 @@ export const customerMetersList = <ThrowOnError extends boolean = false>(
 /**
  * Retrieve a customer-meter aggregate
  *
- * Returns a single customer-meter aggregate for the specified customer + meter pair. Returns 404 only if the meter itself does not exist on the merchant — if the meter exists but the customer has zero events, the response returns an aggregate with `total_quantity: 0`, `event_count: 0`, `last_event_at: null`.
+ * Returns a customer's usage on one meter, calculated with the meter's own aggregation over all usage ever received. Archived meters are returned. For a time range, list the customer's meters with `meter_id`, `start_time` and `end_time`.
+ *
+ * Returns 404 only if the meter itself does not exist on the merchant — if the meter exists but the customer has zero events, the response returns an aggregate with `total_quantity: 0`, `event_count: 0`, `last_event_at: null`.
  *
  * ---
  *
@@ -5460,7 +5222,6 @@ export const customerMetersGet = <ThrowOnError extends boolean = false>(
  *
  * - `POST /payment-intents` — Create a payment intent
  * - `GET /payment-intents/{id}` — Retrieve a payment intent
- * - `POST /payment-intents/{id}` — Update a payment intent
  * - `POST /payment-intents/{id}/confirm` — Confirm a payment intent
  * - `POST /payment-intents/{id}/capture` — Capture a payment intent
  * - `POST /payment-intents/{id}/cancel` — Cancel a payment intent
@@ -5501,7 +5262,6 @@ export const paymentIntentsList = <ThrowOnError extends boolean = false>(
  *
  * - `GET /payment-intents` — List payment intents
  * - `GET /payment-intents/{id}` — Retrieve a payment intent
- * - `POST /payment-intents/{id}` — Update a payment intent
  * - `POST /payment-intents/{id}/confirm` — Confirm a payment intent
  * - `POST /payment-intents/{id}/capture` — Capture a payment intent
  * - `POST /payment-intents/{id}/cancel` — Cancel a payment intent
@@ -5547,7 +5307,6 @@ export const paymentIntentsCreate = <ThrowOnError extends boolean = false>(
  *
  * - `POST /payment-intents` — Create a payment intent
  * - `GET /payment-intents` — List payment intents
- * - `POST /payment-intents/{id}` — Update a payment intent
  * - `POST /payment-intents/{id}/confirm` — Confirm a payment intent
  * - `POST /payment-intents/{id}/capture` — Capture a payment intent
  * - `POST /payment-intents/{id}/cancel` — Cancel a payment intent
@@ -5576,7 +5335,7 @@ export const paymentIntentsGet = <ThrowOnError extends boolean = false>(
 /**
  * Confirm a payment intent
  *
- * Not available through the API yet. There is no way to supply a card token or a saved card here, so a confirm cannot charge: it returns 422 `payment_method_unusable` and leaves the payment intent unchanged. Take card payments with hosted checkout or a payment link. A server-side confirm for saved cards is planned.
+ * Confirms a manual-capture payment intent with an active saved payment method owned by the intent customer. Automatic intents remain hosted-checkout-only; fresh card tokens are not accepted here.
  *
  * ---
  *
@@ -5585,7 +5344,6 @@ export const paymentIntentsGet = <ThrowOnError extends boolean = false>(
  * - `POST /payment-intents` — Create a payment intent
  * - `GET /payment-intents` — List payment intents
  * - `GET /payment-intents/{id}` — Retrieve a payment intent
- * - `POST /payment-intents/{id}` — Update a payment intent
  * - `POST /payment-intents/{id}/capture` — Capture a payment intent
  * - `POST /payment-intents/{id}/cancel` — Cancel a payment intent
  *
@@ -5622,7 +5380,7 @@ export const paymentIntentsConfirm = <ThrowOnError extends boolean = false>(
 /**
  * Capture a payment intent
  *
- * Captures a payment intent that was created with capture_method=manual and is `processing`. The card was charged when the intent was confirmed (the gateway takes a sale, not an authorization), so capture does not call the gateway again: it marks the intent `succeeded` and records the sale transaction, returned as `transaction`. `POST /v2/payment-intents` refuses `capture_method=manual` for now (400 `capture_method_unsupported`), so an intent created through this API is never capturable.
+ * Captures a payment intent that was created with capture_method=manual and authorized at confirmation. A full or partial amount may be captured once; the resulting sale transaction is returned as `transaction`.
  *
  * ---
  *
@@ -5631,7 +5389,6 @@ export const paymentIntentsConfirm = <ThrowOnError extends boolean = false>(
  * - `POST /payment-intents` — Create a payment intent
  * - `GET /payment-intents` — List payment intents
  * - `GET /payment-intents/{id}` — Retrieve a payment intent
- * - `POST /payment-intents/{id}` — Update a payment intent
  * - `POST /payment-intents/{id}/confirm` — Confirm a payment intent
  * - `POST /payment-intents/{id}/cancel` — Cancel a payment intent
  *
@@ -5676,7 +5433,6 @@ export const paymentIntentsCapture = <ThrowOnError extends boolean = false>(
  * - `POST /payment-intents` — Create a payment intent
  * - `GET /payment-intents` — List payment intents
  * - `GET /payment-intents/{id}` — Retrieve a payment intent
- * - `POST /payment-intents/{id}` — Update a payment intent
  * - `POST /payment-intents/{id}/confirm` — Confirm a payment intent
  * - `POST /payment-intents/{id}/capture` — Capture a payment intent
  *
@@ -5802,7 +5558,7 @@ export const paymentMethodsSetDefault = <ThrowOnError extends boolean = false>(
 /**
  * List events
  *
- * Returns a list of events with optional filters. Events are returned in reverse chronological order.
+ * Returns a list of events with optional filters. Events are returned in reverse chronological order. A cursor (`starting_after`, `ending_before`) must name an event of the authenticated merchant; an unknown id is rejected with 400 `resource_missing`, and a malformed one with 400 `parameter_invalid`.
  *
  * ---
  *
@@ -5810,10 +5566,10 @@ export const paymentMethodsSetDefault = <ThrowOnError extends boolean = false>(
  *
  * - `GET /events/{id}` — Retrieve an event
  * - `POST /events/{id}/resend` — Resend webhook for an event
- * - `POST /events/test` — Create a test event
  *
  * **Common errors**
  *
+ * - `400 invalid_request` — malformed payload or failed validation.
  * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
  *
  * **Pagination**
@@ -5847,7 +5603,6 @@ export const eventsList = <ThrowOnError extends boolean = false>(
  *
  * - `GET /events` — List events
  * - `POST /events/{id}/resend` — Resend webhook for an event
- * - `POST /events/test` — Create a test event
  *
  * **Common errors**
  *
@@ -5881,7 +5636,6 @@ export const eventsGet = <ThrowOnError extends boolean = false>(
  *
  * - `GET /events` — List events
  * - `GET /events/{id}` — Retrieve an event
- * - `POST /events/test` — Create a test event
  *
  * **Common errors**
  *
@@ -5920,12 +5674,11 @@ export const eventsResend = <ThrowOnError extends boolean = false>(
  * **Related endpoints**
  *
  * - `POST /usage-events` — Ingest usage events
- * - `POST /usage-events/dry-run` — Dry-run usage events
- * - `GET /usage-events/aggregate/{meterId}` — Get aggregated usage
  * - `GET /usage-events/{id}` — Get a usage event
  *
  * **Common errors**
  *
+ * - `400 invalid_request` — malformed payload or failed validation.
  * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
  *
  * **Pagination**
@@ -5955,9 +5708,11 @@ export const usageEventsList = <ThrowOnError extends boolean = false>(
  *
  * Events are matched to meters by `name` (event name) or `meter_id`. At least one of `customer_id`, `external_customer_id`, or `subscription_id` is required.
  *
- * **Idempotency:** provide `idempotency_key` per event. The key is unique per merchant forever; repeats return `duplicate` and do not create another billable event.
+ * **Idempotency:** provide `idempotency_key` per event. The key is unique per merchant forever. A repeat with the same payload returns `duplicate` and does not create another billable event. A repeat with a **different** payload is refused: `409` with code `idempotency_key_reused` for a single event, or a `conflict` item in a `207` batch. Nothing is written for a refused event.
  *
- * **Attribution:** prefer `external_customer_id` when your system owns customer identifiers. Unknown external IDs fail fast instead of creating orphan usage.
+ * **Failures:** a `failed` event carries `retryable`. When it is `true`, RevKeen had a temporary fault: send the event again with the same `idempotency_key`. When it is `false`, correct the event first.
+ *
+ * **Attribution:** prefer `external_customer_id` when your system owns customer identifiers. Unknown external IDs fail fast instead of creating orphan usage. When the customer has more than one active or trialing subscription on the meter, send `subscription_id`: without it the event is `failed` with code `subscription_required` and nothing is recorded.
  *
  * **Currency:** each subscription has one currency. Usage attributed to that subscription is interpreted in that currency; RevKeen does not perform FX conversion in the metering layer.
  *
@@ -5966,14 +5721,13 @@ export const usageEventsList = <ThrowOnError extends boolean = false>(
  * **Related endpoints**
  *
  * - `GET /usage-events` — Query usage events
- * - `POST /usage-events/dry-run` — Dry-run usage events
- * - `GET /usage-events/aggregate/{meterId}` — Get aggregated usage
  * - `GET /usage-events/{id}` — Get a usage event
  *
  * **Common errors**
  *
  * - `400 invalid_request` — malformed payload or failed validation.
  * - `401 authentication_error` — missing, invalid, expired, or revoked credential. Codes: `authentication_failed`, `invalid_api_key`, `expired_api_key`, `api_key_revoked`, `session_invalid`, `merchant_required`. Carries a `WWW-Authenticate: Bearer` challenge.
+ * - `409 conflict` — Idempotency-Key collision with a different body, or a concurrent state-transition conflict.
  * - `413` — see the [errors reference](/docs/errors).
  *
  * **Idempotency**
@@ -6008,8 +5762,6 @@ export const usageEventsIngest = <ThrowOnError extends boolean = false>(
  *
  * - `POST /usage-events` — Ingest usage events
  * - `GET /usage-events` — Query usage events
- * - `POST /usage-events/dry-run` — Dry-run usage events
- * - `GET /usage-events/aggregate/{meterId}` — Get aggregated usage
  *
  * **Common errors**
  *
@@ -6032,7 +5784,7 @@ export const usageEventsGet = <ThrowOnError extends boolean = false>(
 /**
  * Get current usage balance
  *
- * Returns the current usage balance for a customer or subscription in the active billing period. Shows per-meter breakdown with included allowance, overage, estimated charges, and margin data. A subscription has one currency; metered usage attributed to the subscription is assumed to be in that same currency. RevKeen does not perform FX conversion in the metering layer.
+ * Returns the current usage balance for a customer or subscription in the active billing period. Shows per-meter breakdown with included allowance, overage, and estimated charges. A subscription has one currency; metered usage attributed to the subscription is assumed to be in that same currency. RevKeen does not perform FX conversion in the metering layer.
  *
  * **Required:** at least one of `subscription_id`, `customer_id` or `external_customer_id`. Each is optional on its own, but a request with none of them is rejected with `400` and `error.type` `invalid_request_error`. `meter_id` narrows the result and does not identify a customer by itself.
  *
@@ -6065,11 +5817,6 @@ export const usageBalanceGet = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `GET /customers/{customerId}/entitlements` — List customer entitlements
- * - `POST /customers/{customerId}/entitlements` — Grant entitlement to customer
- * - `DELETE /customers/{customerId}/entitlements` — Revoke entitlement by benefit key
- * - `GET /customers/{customerId}/entitlements/check` — Check customer entitlement
- * - `DELETE /customers/{customerId}/entitlements/{entitlementId}` — Revoke entitlement by ID
  * - `GET /entitlements/check` — Check entitlement access
  *
  * **Common errors**
@@ -6107,11 +5854,6 @@ export const entitlementsList = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `GET /customers/{customerId}/entitlements` — List customer entitlements
- * - `POST /customers/{customerId}/entitlements` — Grant entitlement to customer
- * - `DELETE /customers/{customerId}/entitlements` — Revoke entitlement by benefit key
- * - `GET /customers/{customerId}/entitlements/check` — Check customer entitlement
- * - `DELETE /customers/{customerId}/entitlements/{entitlementId}` — Revoke entitlement by ID
  * - `GET /entitlements` — List entitlements
  *
  * **Common errors**
@@ -6208,7 +5950,7 @@ export const transactionsGet = <ThrowOnError extends boolean = false>(
 /**
  * Look up a pending signed mandate request
  *
- * Public lookup of a pending signed mandate request by its emailed token. Rate-limited; returns 404 for unknown, consumed, cancelled, or expired tokens.
+ * Public lookup of a pending signed mandate request by its emailed token. Rate-limited per client IP and per token (a token is locked for 30 minutes after 10 lookups in an hour); returns 404 for unknown, consumed, cancelled, or expired tokens.
  *
  * ---
  *
@@ -6314,7 +6056,6 @@ export const ddPreview = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `POST /mandates` — Create a Direct Debit mandate
  * - `GET /mandates/{id}` — Retrieve a Direct Debit mandate
  * - `POST /mandates/{id}/cancel` — Cancel a Direct Debit mandate
  * - `POST /mandates/{id}/suspend` — Suspend a Direct Debit mandate
@@ -6350,7 +6091,6 @@ export const mandatesList = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `POST /mandates` — Create a Direct Debit mandate
  * - `GET /mandates` — List Direct Debit mandates
  * - `POST /mandates/{id}/cancel` — Cancel a Direct Debit mandate
  * - `POST /mandates/{id}/suspend` — Suspend a Direct Debit mandate
@@ -6385,7 +6125,6 @@ export const mandatesGet = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `POST /mandates` — Create a Direct Debit mandate
  * - `GET /mandates` — List Direct Debit mandates
  * - `GET /mandates/{id}` — Retrieve a Direct Debit mandate
  * - `POST /mandates/{id}/suspend` — Suspend a Direct Debit mandate
@@ -6428,7 +6167,6 @@ export const mandatesCancel = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `POST /mandates` — Create a Direct Debit mandate
  * - `GET /mandates` — List Direct Debit mandates
  * - `GET /mandates/{id}` — Retrieve a Direct Debit mandate
  * - `POST /mandates/{id}/cancel` — Cancel a Direct Debit mandate
@@ -6471,7 +6209,6 @@ export const mandatesSuspend = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `POST /mandates` — Create a Direct Debit mandate
  * - `GET /mandates` — List Direct Debit mandates
  * - `GET /mandates/{id}` — Retrieve a Direct Debit mandate
  * - `POST /mandates/{id}/cancel` — Cancel a Direct Debit mandate
@@ -6516,7 +6253,6 @@ export const mandatesReinstate = <ThrowOnError extends boolean = false>(
  *
  * **Related endpoints**
  *
- * - `POST /mandates` — Create a Direct Debit mandate
  * - `GET /mandates` — List Direct Debit mandates
  * - `GET /mandates/{id}` — Retrieve a Direct Debit mandate
  * - `POST /mandates/{id}/cancel` — Cancel a Direct Debit mandate

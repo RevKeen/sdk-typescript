@@ -120,7 +120,7 @@ interface InternalClientOptions extends RevKeenClientBaseOptions {
 
 export class RevKeenClient implements GeneratedResourceRuntime {
   private transport!: RevKeenTransport;
-  private baseUrl!: string;
+  readonly baseUrl!: string;
   private staticHeaders!: Record<string, string>;
   private key?: string;
   private tokenManager: OAuthTokenManager | null = null;
@@ -183,7 +183,7 @@ export class RevKeenClient implements GeneratedResourceRuntime {
       retry: options.retry,
       requestIdFactory: options.requestIdFactory,
     });
-    this.baseUrl = options.baseUrl;
+    Object.defineProperty(this, "baseUrl", { value: options.baseUrl });
     this.staticHeaders = { ...(options.headers ?? {}) };
     this.key = options.key;
     this.tokenManager = options.oauth

@@ -10,18 +10,10 @@ import type {
   AccountingInvoicePaymentRequestsCreateResponse,
   AccountingInvoicePaymentRequestsGetData,
   AccountingInvoicePaymentRequestsGetResponse,
-  AnalyticsRevenueMrrSummaryData,
-  AnalyticsRevenueMrrSummaryResponse,
-  AnalyticsRevenueTimeSeriesData,
-  AnalyticsRevenueTimeSeriesResponse,
+  AnalyticsCampaignsReportData,
+  AnalyticsCampaignsReportResponse,
   BillingOverviewGetData,
   BillingOverviewGetResponse,
-  CartApiKeysEnsureData,
-  CartApiKeysEnsureResponse,
-  CartApiKeysRotateData,
-  CartApiKeysRotateResponse,
-  CartApiKeysStatusData,
-  CartApiKeysStatusResponse,
   CartSessionsAddLineItemData,
   CartSessionsAddLineItemResponse,
   CartSessionsApplyDiscountCodeData,
@@ -46,6 +38,8 @@ import type {
   CheckoutSessionsExpireResponse,
   CheckoutSessionsGetData,
   CheckoutSessionsGetResponse,
+  ConnectionGetData,
+  ConnectionGetResponse,
   CreditNotesCreateData,
   CreditNotesCreateResponse,
   CreditNotesGetData,
@@ -96,10 +90,6 @@ import type {
   CustomersListResponse,
   CustomersPaymentMethodsListData,
   CustomersPaymentMethodsListResponse,
-  CustomersPaymentRailsGetData,
-  CustomersPaymentRailsGetResponse,
-  CustomersPreferredRailsGetData,
-  CustomersPreferredRailsGetResponse,
   CustomersUpdateData,
   CustomersUpdateResponse,
   DdMandateRequestsGetData,
@@ -132,8 +122,6 @@ import type {
   InvoicesGetResponse,
   InvoicesListData,
   InvoicesListResponse,
-  InvoicesMarginEstimateData,
-  InvoicesMarginEstimateResponse,
   InvoicesPayData,
   InvoicesPayResponse,
   InvoicesSendData,
@@ -164,6 +152,10 @@ import type {
   MetersQuantitiesResponse,
   MetersUpdateData,
   MetersUpdateResponse,
+  OrdersGetData,
+  OrdersGetResponse,
+  OrdersListData,
+  OrdersListResponse,
   PaymentIntentsCancelData,
   PaymentIntentsCancelResponse,
   PaymentIntentsCaptureData,
@@ -318,14 +310,10 @@ export interface AccountingResource {
 }
 
 export interface AnalyticsResource {
-  revenueMrrSummary: (
-    query?: NonNullable<AnalyticsRevenueMrrSummaryData["query"]>,
+  campaignsReport: (
+    query?: NonNullable<AnalyticsCampaignsReportData["query"]>,
     requestOptions?: RevKeenRequestOptions,
-  ) => Promise<AnalyticsRevenueMrrSummaryResponse>;
-  revenueTimeSeries: (
-    query?: NonNullable<AnalyticsRevenueTimeSeriesData["query"]>,
-    requestOptions?: RevKeenRequestOptions,
-  ) => Promise<AnalyticsRevenueTimeSeriesResponse>;
+  ) => Promise<AnalyticsCampaignsReportResponse>;
 }
 
 export interface BillingResource {
@@ -335,17 +323,6 @@ export interface BillingResource {
 }
 
 export interface CartResource {
-  apiKeysEnsure: (
-    requestOptions?: RevKeenRequestOptions,
-  ) => Promise<CartApiKeysEnsureResponse>;
-  apiKeysRotate: (
-    id: NonNullable<CartApiKeysRotateData["path"]>["kind"],
-    body?: NonNullable<CartApiKeysRotateData["body"]>,
-    requestOptions?: RevKeenRequestOptions,
-  ) => Promise<CartApiKeysRotateResponse>;
-  apiKeysStatus: (
-    requestOptions?: RevKeenRequestOptions,
-  ) => Promise<CartApiKeysStatusResponse>;
   sessionsAddLineItem: (
     id: NonNullable<CartSessionsAddLineItemData["path"]>["id"],
     body?: NonNullable<CartSessionsAddLineItemData["body"]>,
@@ -404,6 +381,12 @@ export interface CheckoutSessionsResource {
     id: NonNullable<CheckoutSessionsGetData["path"]>["id"],
     requestOptions?: RevKeenRequestOptions,
   ) => Promise<CheckoutSessionsGetResponse>;
+}
+
+export interface ConnectionResource {
+  get: (
+    requestOptions?: RevKeenRequestOptions,
+  ) => Promise<ConnectionGetResponse>;
 }
 
 export interface CreditNotesResource {
@@ -518,16 +501,6 @@ export interface CustomersResource {
     id: NonNullable<CustomersPaymentMethodsListData["path"]>["id"],
     requestOptions?: RevKeenRequestOptions,
   ) => Promise<CustomersPaymentMethodsListResponse>;
-  paymentRailsGet: (
-    id: NonNullable<CustomersPaymentRailsGetData["path"]>["id"],
-    query?: NonNullable<CustomersPaymentRailsGetData["query"]>,
-    requestOptions?: RevKeenRequestOptions,
-  ) => Promise<CustomersPaymentRailsGetResponse>;
-  preferredRailsGet: (
-    id: NonNullable<CustomersPreferredRailsGetData["path"]>["id"],
-    query?: NonNullable<CustomersPreferredRailsGetData["query"]>,
-    requestOptions?: RevKeenRequestOptions,
-  ) => Promise<CustomersPreferredRailsGetResponse>;
   update: (
     id: NonNullable<CustomersUpdateData["path"]>["id"],
     body?: NonNullable<CustomersUpdateData["body"]>,
@@ -610,11 +583,6 @@ export interface InvoicesResource {
     query?: NonNullable<InvoicesListData["query"]>,
     requestOptions?: RevKeenRequestOptions,
   ) => Promise<InvoicesListResponse>;
-  marginEstimate: (
-    id: NonNullable<InvoicesMarginEstimateData["path"]>["id"],
-    body: NonNullable<InvoicesMarginEstimateData["body"]>,
-    requestOptions?: RevKeenRequestOptions,
-  ) => Promise<InvoicesMarginEstimateResponse>;
   pay: (
     id: NonNullable<InvoicesPayData["path"]>["id"],
     body: NonNullable<InvoicesPayData["body"]>,
@@ -691,6 +659,17 @@ export interface MetersResource {
     body?: NonNullable<MetersUpdateData["body"]>,
     requestOptions?: RevKeenRequestOptions,
   ) => Promise<MetersUpdateResponse>;
+}
+
+export interface OrdersResource {
+  get: (
+    id: NonNullable<OrdersGetData["path"]>["id"],
+    requestOptions?: RevKeenRequestOptions,
+  ) => Promise<OrdersGetResponse>;
+  list: (
+    query?: NonNullable<OrdersListData["query"]>,
+    requestOptions?: RevKeenRequestOptions,
+  ) => Promise<OrdersListResponse>;
 }
 
 export interface PaymentIntentsResource {
@@ -809,6 +788,7 @@ export interface ProductResource {
     requestOptions?: RevKeenRequestOptions,
   ) => Promise<ProductCollectionsGetResponse>;
   collectionsList: (
+    query?: NonNullable<ProductCollectionsListData["query"]>,
     requestOptions?: RevKeenRequestOptions,
   ) => Promise<ProductCollectionsListResponse>;
   collectionsUpdate: (
@@ -859,14 +839,14 @@ export interface StorefrontResource {
     requestOptions?: RevKeenRequestOptions,
   ) => Promise<StorefrontOriginsCreateResponse>;
   originsDelete: (
-    id: NonNullable<StorefrontOriginsDeleteData["path"]>["originId"],
+    id: NonNullable<StorefrontOriginsDeleteData["path"]>["origin_id"],
     requestOptions?: RevKeenRequestOptions,
   ) => Promise<StorefrontOriginsDeleteResponse>;
   originsList: (
     requestOptions?: RevKeenRequestOptions,
   ) => Promise<StorefrontOriginsListResponse>;
   productsGet: (
-    id: NonNullable<StorefrontProductsGetData["path"]>["productId"],
+    id: NonNullable<StorefrontProductsGetData["path"]>["product_id"],
     requestOptions?: RevKeenRequestOptions,
   ) => Promise<StorefrontProductsGetResponse>;
   productsList: (
@@ -1009,6 +989,7 @@ export interface GeneratedResources {
   billing: BillingResource;
   cart: CartResource;
   checkoutSessions: CheckoutSessionsResource;
+  connection: ConnectionResource;
   creditNotes: CreditNotesResource;
   customer: CustomerResource;
   customers: CustomersResource;
@@ -1019,6 +1000,7 @@ export interface GeneratedResources {
   invoices: InvoicesResource;
   mandates: MandatesResource;
   meters: MetersResource;
+  orders: OrdersResource;
   paymentIntents: PaymentIntentsResource;
   paymentLinks: PaymentLinksResource;
   paymentMethods: PaymentMethodsResource;
@@ -1066,26 +1048,14 @@ export function buildGeneratedResources(
         ),
     },
     analytics: {
-      revenueMrrSummary: async (query, requestOptions) =>
-        runtime.requestData<AnalyticsRevenueMrrSummaryResponse>(
+      campaignsReport: async (query, requestOptions) =>
+        runtime.requestData<AnalyticsCampaignsReportResponse>(
           query === undefined ? undefined : { query },
           requestOptions,
           {
             method: "GET",
-            operationId: "analytics_revenue_mrr_summary",
-            path: "/analytics/revenue/mrr-summary",
-            idempotent: false,
-            requiresIdempotencyKey: false,
-          },
-        ),
-      revenueTimeSeries: async (query, requestOptions) =>
-        runtime.requestData<AnalyticsRevenueTimeSeriesResponse>(
-          query === undefined ? undefined : { query },
-          requestOptions,
-          {
-            method: "GET",
-            operationId: "analytics_revenue_time_series",
-            path: "/analytics/revenue/time-series",
+            operationId: "analytics_campaigns_report",
+            path: "/analytics/campaigns",
             idempotent: false,
             requiresIdempotencyKey: false,
           },
@@ -1106,44 +1076,6 @@ export function buildGeneratedResources(
         ),
     },
     cart: {
-      apiKeysEnsure: async (requestOptions) =>
-        runtime.requestData<CartApiKeysEnsureResponse>(
-          undefined,
-          requestOptions,
-          {
-            method: "POST",
-            operationId: "cart_api_keys_ensure",
-            path: "/cart-api-keys/ensure",
-            idempotent: false,
-            requiresIdempotencyKey: false,
-          },
-        ),
-      apiKeysRotate: async (id, body, requestOptions) =>
-        runtime.requestData<CartApiKeysRotateResponse>(
-          body === undefined
-            ? { path: { kind: id } }
-            : { path: { kind: id }, body },
-          requestOptions,
-          {
-            method: "POST",
-            operationId: "cart_api_keys_rotate",
-            path: "/cart-api-keys/{kind}/rotate",
-            idempotent: false,
-            requiresIdempotencyKey: false,
-          },
-        ),
-      apiKeysStatus: async (requestOptions) =>
-        runtime.requestData<CartApiKeysStatusResponse>(
-          undefined,
-          requestOptions,
-          {
-            method: "GET",
-            operationId: "cart_api_keys_status",
-            path: "/cart-api-keys/status",
-            idempotent: false,
-            requiresIdempotencyKey: false,
-          },
-        ),
       sessionsAddLineItem: async (id, body, requestOptions) =>
         runtime.requestData<CartSessionsAddLineItemResponse>(
           body === undefined
@@ -1215,7 +1147,7 @@ export function buildGeneratedResources(
           {
             method: "DELETE",
             operationId: "cart_sessions_remove_line_item",
-            path: "/cart-sessions/{id}/line-items/{lineId}",
+            path: "/cart-sessions/{id}/line-items/{line_id}",
             idempotent: true,
             requiresIdempotencyKey: false,
           },
@@ -1258,7 +1190,7 @@ export function buildGeneratedResources(
           {
             method: "PATCH",
             operationId: "cart_sessions_update_line_item",
-            path: "/cart-sessions/{id}/line-items/{lineId}",
+            path: "/cart-sessions/{id}/line-items/{line_id}",
             idempotent: true,
             requiresIdempotencyKey: false,
           },
@@ -1301,6 +1233,16 @@ export function buildGeneratedResources(
             requiresIdempotencyKey: false,
           },
         ),
+    },
+    connection: {
+      get: async (requestOptions) =>
+        runtime.requestData<ConnectionGetResponse>(undefined, requestOptions, {
+          method: "GET",
+          operationId: "connection_get",
+          path: "/connection",
+          idempotent: false,
+          requiresIdempotencyKey: false,
+        }),
     },
     creditNotes: {
       create: async (body, requestOptions) =>
@@ -1613,34 +1555,6 @@ export function buildGeneratedResources(
             requiresIdempotencyKey: false,
           },
         ),
-      paymentRailsGet: async (id, query, requestOptions) =>
-        runtime.requestData<CustomersPaymentRailsGetResponse>(
-          query === undefined
-            ? { path: { id: id } }
-            : { path: { id: id }, query },
-          requestOptions,
-          {
-            method: "GET",
-            operationId: "customers_payment_rails_get",
-            path: "/customers/{id}/payment-rails",
-            idempotent: false,
-            requiresIdempotencyKey: false,
-          },
-        ),
-      preferredRailsGet: async (id, query, requestOptions) =>
-        runtime.requestData<CustomersPreferredRailsGetResponse>(
-          query === undefined
-            ? { path: { id: id } }
-            : { path: { id: id }, query },
-          requestOptions,
-          {
-            method: "GET",
-            operationId: "customers_preferred_rails_get",
-            path: "/customers/{id}/preferred-rails",
-            idempotent: false,
-            requiresIdempotencyKey: false,
-          },
-        ),
       update: async (id, body, requestOptions) =>
         runtime.requestData<CustomersUpdateResponse>(
           body === undefined
@@ -1845,18 +1759,6 @@ export function buildGeneratedResources(
             requiresIdempotencyKey: false,
           },
         ),
-      marginEstimate: async (id, body, requestOptions) =>
-        runtime.requestData<InvoicesMarginEstimateResponse>(
-          { path: { id: id }, body },
-          requestOptions,
-          {
-            method: "POST",
-            operationId: "invoices_margin_estimate",
-            path: "/invoices/{id}/margin-estimate",
-            idempotent: true,
-            requiresIdempotencyKey: false,
-          },
-        ),
       pay: async (id, body, requestOptions) =>
         runtime.requestData<InvoicesPayResponse>(
           { path: { id: id }, body },
@@ -2053,6 +1955,32 @@ export function buildGeneratedResources(
             method: "PATCH",
             operationId: "meters_update",
             path: "/meters/{id}",
+            idempotent: false,
+            requiresIdempotencyKey: false,
+          },
+        ),
+    },
+    orders: {
+      get: async (id, requestOptions) =>
+        runtime.requestData<OrdersGetResponse>(
+          { path: { id: id } },
+          requestOptions,
+          {
+            method: "GET",
+            operationId: "orders_get",
+            path: "/orders/{id}",
+            idempotent: false,
+            requiresIdempotencyKey: false,
+          },
+        ),
+      list: async (query, requestOptions) =>
+        runtime.requestData<OrdersListResponse>(
+          query === undefined ? undefined : { query },
+          requestOptions,
+          {
+            method: "GET",
+            operationId: "orders_list",
+            path: "/orders",
             idempotent: false,
             requiresIdempotencyKey: false,
           },
@@ -2361,9 +2289,9 @@ export function buildGeneratedResources(
             requiresIdempotencyKey: false,
           },
         ),
-      collectionsList: async (requestOptions) =>
+      collectionsList: async (query, requestOptions) =>
         runtime.requestData<ProductCollectionsListResponse>(
-          undefined,
+          query === undefined ? undefined : { query },
           requestOptions,
           {
             method: "GET",
@@ -2487,12 +2415,12 @@ export function buildGeneratedResources(
         ),
       originsDelete: async (id, requestOptions) =>
         runtime.requestData<StorefrontOriginsDeleteResponse>(
-          { path: { originId: id } },
+          { path: { origin_id: id } },
           requestOptions,
           {
             method: "DELETE",
             operationId: "storefront_origins_delete",
-            path: "/storefront/origins/{originId}",
+            path: "/storefront/origins/{origin_id}",
             idempotent: false,
             requiresIdempotencyKey: false,
           },
@@ -2511,12 +2439,12 @@ export function buildGeneratedResources(
         ),
       productsGet: async (id, requestOptions) =>
         runtime.requestData<StorefrontProductsGetResponse>(
-          { path: { productId: id } },
+          { path: { product_id: id } },
           requestOptions,
           {
             method: "GET",
             operationId: "storefront_products_get",
-            path: "/storefront/products/{productId}",
+            path: "/storefront/products/{product_id}",
             idempotent: false,
             requiresIdempotencyKey: false,
           },
