@@ -16,6 +16,7 @@ import type { RevKeenEnvironment } from "./core/environment.js";
 import {
   createPrivateOpenApiTransport,
   isOpenApiResponseError,
+  unwrapFetchError,
 } from "./core/openapi-transport.js";
 import { OAuthTokenManager } from "./core/oauth.js";
 import type { OAuthConfig } from "./core/oauth.js";
@@ -120,7 +121,7 @@ interface InternalClientOptions extends RevKeenClientBaseOptions {
 
 export class RevKeenClient implements GeneratedResourceRuntime {
   private transport!: RevKeenTransport;
-  private baseUrl!: string;
+  readonly baseUrl!: string;
   private staticHeaders!: Record<string, string>;
   private key?: string;
   private tokenManager: OAuthTokenManager | null = null;
@@ -183,7 +184,7 @@ export class RevKeenClient implements GeneratedResourceRuntime {
       retry: options.retry,
       requestIdFactory: options.requestIdFactory,
     });
-    this.baseUrl = options.baseUrl;
+    Object.defineProperty(this, "baseUrl", { value: options.baseUrl });
     this.staticHeaders = { ...(options.headers ?? {}) };
     this.key = options.key;
     this.tokenManager = options.oauth
@@ -286,7 +287,7 @@ export class RevKeenClient implements GeneratedResourceRuntime {
         body: options?.body,
       });
     } catch (error) {
-      if (!isOpenApiResponseError(error)) throw error;
+      if (!isOpenApiResponseError(error)) throw unwrapFetchError(error);
       const body = await parseResponseBody(error.response);
       const errorContext = this.transport.getErrorContext(error.response);
       throw createRevKeenAPIError(

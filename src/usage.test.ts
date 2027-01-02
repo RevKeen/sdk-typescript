@@ -8,7 +8,14 @@ describe("RevKeenClient usage resource", () => {
         new Response(
           JSON.stringify({
             object: "usage_event_batch_result",
-            summary: { ingested: 1, duplicate: 0, skipped: 0, failed: 0 },
+            summary: {
+              total: 1,
+              ingested: 1,
+              duplicates: 0,
+              skipped: 0,
+              failed: 0,
+              conflicts: 0,
+            },
             data: [{ index: 0, status: "ingested", id: "evt_123" }],
           }),
           {
