@@ -280,7 +280,7 @@ function createMiddleware(
   options: RevKeenAiMeteringOptions,
 ): LanguageModelMiddleware {
   return {
-    specificationVersion: "v3",
+    specificationVersion: "v4",
     wrapGenerate: async ({ doGenerate, model }) => {
       const result = await doGenerate();
       const context: AiMeterUsageContext = {

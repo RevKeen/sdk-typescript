@@ -1,6 +1,6 @@
 {
   "name": "@revkeen/sdk",
-  "version": "1.20261006.4",
+  "version": "2.0.0",
   "description": "RevKeen TypeScript SDK — Know What You Keep",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -30,6 +30,11 @@
       "types": "./dist/ai.d.ts",
       "import": "./dist/ai.mjs",
       "require": "./dist/ai.js"
+    },
+    "./metering": {
+      "types": "./dist/metering.d.ts",
+      "import": "./dist/metering.mjs",
+      "require": "./dist/metering.js"
     }
   },
   "files": [
@@ -48,14 +53,14 @@
   },
   "devDependencies": {
     "@types/node": "20.19.43",
-    "ai": "7.0.130",
+    "ai": "7.0.183",
     "esbuild": "0.27.3",
     "tsup": "8.5.1",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.11"
   },
   "peerDependencies": {
-    "ai": "^6.0.0 || ^7.0.0"
+    "ai": "^7.0.0"
   },
   "peerDependenciesMeta": {
     "ai": {

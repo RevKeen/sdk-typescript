@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { RevKeenClient } from "./client.js";
-import { RevKeenValidationError } from "./core/errors.js";
+import {
+  RevKeenError,
+  RevKeenTimeoutError,
+  RevKeenValidationError,
+} from "./core/errors.js";
 import { RevKeenEnvironment } from "./core/environment.js";
 
 describe("SDK error context", () => {
@@ -140,5 +144,47 @@ describe("SDK error context", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it.each(["GET", "POST"])(
+    "throws RevKeenTimeoutError from a resource method when a %s times out",
+    async (method) => {
+      const client = new RevKeenClient({
+        environment: RevKeenEnvironment.Sandbox,
+        secretKey: "rk_sandbox_secret",
+        connectTimeout: 10,
+        retry: { maxAttempts: 1 },
+        fetch: (() => new Promise(() => {})) as unknown as typeof fetch,
+      });
+      const failure =
+        method === "GET"
+          ? client.customers.list({ limit: 1 })
+          : client.customers.create({ name: "Acme", email: "a@example.com" });
+
+      await expect(failure).rejects.toBeInstanceOf(RevKeenTimeoutError);
+      await expect(failure).rejects.toMatchObject({
+        name: "RevKeenTimeoutError",
+        message: "Request connect timed out after 10ms",
+        attemptCount: 1,
+      });
+    },
+  );
+
+  it("throws RevKeenError from a resource method when the network fails", async () => {
+    const client = new RevKeenClient({
+      environment: RevKeenEnvironment.Sandbox,
+      secretKey: "rk_sandbox_secret",
+      retry: { maxAttempts: 1 },
+      fetch: vi.fn(async () => {
+        throw new TypeError("fetch failed");
+      }) as unknown as typeof fetch,
+    });
+    const failure = client.customers.list({ limit: 1 });
+
+    await expect(failure).rejects.toBeInstanceOf(RevKeenError);
+    await expect(failure).rejects.toMatchObject({
+      message: "Network error: fetch failed",
+      attemptCount: 1,
+    });
   });
 });

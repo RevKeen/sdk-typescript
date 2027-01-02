@@ -107,9 +107,13 @@ try {
 } catch (error) {
   if (error instanceof WebhookSignatureVerificationError) {
     console.error('Invalid signature');
+  } else {
+    throw error;
   }
 }
 ```
+
+An empty webhook secret throws a plain `Error`, because anyone could sign with it. Set `REVKEEN_WEBHOOK_SECRET` before you accept deliveries.
 
 ## Error Handling
 
@@ -146,10 +150,10 @@ const local = RevKeenClient.forCustomBaseUrl('http://localhost:4010/v2', {
 - **Runtime:** Node.js 18+
 - **Package format:** ESM and CommonJS
 - **TypeScript:** Full type definitions included
+- **Vercel AI SDK:** the usage-metering middleware (`@revkeen/sdk/ai`) implements language-model specification v4 and requires `ai` v7. `ai` v6 is not supported.
 
 ## Links
 
 - [API Reference](https://docs.revkeen.com/api-reference/openapi)
 - [SDK Documentation](https://docs.revkeen.com/docs/developers/sdks/typescript)
-- [Go SDK](https://github.com/revkeen/sdk-go)
 - [PHP SDK](https://github.com/revkeen/sdk-php)
